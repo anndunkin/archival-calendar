@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.5] - 2026-11-02
+
+### Security
+- Electron 43.4.0 -> 43.8.6 (patch release on the same major; fixes advisories against 43.4.0).
+- Transitive fixes via `npm audit fix` clearing all critical and high findings: handlebars, proxy-addr, shell-quote, body-parser, compression, launch-editor, webpack-dev-middleware, @xmldom/xmldom, brace-expansion, fast-uri, js-yaml, source-map-js, undici, qs.
+
+### Changed
+- electron-builder 26.18.1, React / React DOM 19.3.1, Papa Parse 5.7.0, webpack 5.112.2, webpack-cli 7.3.1, webpack-dev-server 6.1.0, Jest / jest-environment-jsdom 30.5.2, ts-jest 29.4.15, css-loader 7.1.5, @testing-library/react 16.3.3, @types/react and @types/react-dom 19.3.0.
+- `keyv` 4.5.4 and `cacheable-request` 7.0.4 pins verified intact.
+
+### Notes
+- TypeScript stays at 6.0.3: latest is 7.0.2, but ts-jest 29 declares `typescript <7`.
+- `@testing-library/jest-dom` stays at 7.0.1 (npm's "latest" tag points to the older 6.9.1).
+- Remaining 31 moderate and 1 low audit findings are development-only tooling (Jest and electron-builder's minimatch/glob chain). None ship in the installed app, and npm's only suggested "fixes" are downgrades (Jest 29, ts-jest 27, electron-builder 20).
+
 ## [1.2.4] - 2026-08-13
 
 ### Fixed
