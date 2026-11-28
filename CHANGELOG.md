@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- Added the Electron Builder `minimatch` 11.0.1 override and aligned the test-only Jest stack to patched 29.7.0-compatible releases.
+- Updated the release workflow to Node.js 22 to match Electron and webpack-dev-server runtime requirements.
+
+### Changed
+- Updated Papa Parse from 5.7.0 to 5.7.1.
+
+### Validation
+- `npm audit` reports zero vulnerabilities; 138 tests pass (6 remain skipped), TypeScript checking and both production builds pass.
+
 ## [1.2.5] - 2026-11-02
 
 ### Security

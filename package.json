@@ -27,16 +27,17 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
-    "@types/jest": "^30.0.0",
+    "@types/jest": "^29.5.14",
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "babel-jest": "^29.7.0",
     "css-loader": "^7.1.5",
     "electron": "^43.8.6",
     "electron-builder": "^26.18.0",
     "html-webpack-plugin": "^5.6.8",
-    "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
     "style-loader": "^4.0.0",
     "ts-jest": "^29.4.15",
     "ts-loader": "^9.6.2",
@@ -47,7 +48,11 @@
   },
   "overrides": {
     "keyv": "4.5.4",
-    "cacheable-request": "7.0.4"
+    "cacheable-request": "7.0.4",
+    "minimatch": "11.0.1",
+    "@jest/transform": "29.7.0",
+    "babel-plugin-istanbul": "6.1.1",
+    "test-exclude": "6.0.0"
   },
   "_securityNote": "SECURITY: keyv and cacheable-request are pinned via `overrides` above due to the August 2026 Keyv/Cacheable npm supply chain attack (compromised keyv@6.0.0, cacheable-request@13.0.20 and 400+ other packages; see https://www.wiz.io/blog/keyv-and-cacheable-npm-supply-chain-attack). Do not remove these overrides or let `npm update`/a dependency bump move them past 4.5.4 / 7.0.4 without first checking npm advisories to confirm the ecosystem has fully recovered and newer versions are verified clean.",
   "type": "module"
