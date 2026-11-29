@@ -9,6 +9,8 @@ can export them to a single file for whatever reminder tool you use.
 
 Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
 
+**Current release: v1.2.6**
+
 ## Features
 
 - **Day, Week, Month, Year, and Agenda views** for browsing decades of calendar
@@ -105,6 +107,8 @@ first-run users have data to explore; they are never re-seeded after that.
 
 ## Development
 
+Use Node.js 22 and npm for development and release builds. The Windows release workflow rebuilds the native SQLite module for Electron.
+
 ```bash
 npm install          # install dependencies
 npm run build        # production build (main + renderer)
@@ -127,8 +131,8 @@ package uses ESM, while build and Jest configurations retain explicit `.cjs`
 extensions; the Electron main process and preload bundle emit as `.mjs`. This
 matches [Electron's ESM documentation](https://www.electronjs.org/docs/latest/tutorial/esm).
 
-`better-sqlite3` is deliberately held to the current 12.x line (12.11.1):
-13.x segfaults in the Node 20 sandbox used for validation. TypeScript is on
+`better-sqlite3` remains on the validated 12.x line (12.11.1); the Windows
+release workflow uses Node.js 22. TypeScript is on
 the current compatible 6.x line because `ts-jest` 29.4.12 does not yet declare
 support for TypeScript 7. The dependency update was validated with the complete
 Jest suite, typecheck, production webpack builds, the renderer development

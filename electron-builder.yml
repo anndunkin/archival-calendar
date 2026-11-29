@@ -22,6 +22,7 @@ win:
     - nsis
     - zip
   icon: assets/icon.ico
+  signAndEditExecutable: true
 
 nsis:
   oneClick: false
@@ -30,5 +31,8 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Archival Calendar
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
 
 publish: null
