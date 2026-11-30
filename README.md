@@ -9,7 +9,7 @@ can export them to a single file for whatever reminder tool you use.
 
 Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
 
-**Current release: v1.2.6**
+**Current release: v1.2.7**
 
 ## Features
 
