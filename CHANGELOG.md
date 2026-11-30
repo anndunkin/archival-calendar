@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated the README current release and Node.js build requirement.
 
 ### Validation
-- `npm audit` reports zero vulnerabilities; 138 tests pass (6 remain skipped), TypeScript checking and both production builds pass.
+- `npm audit` reports zero vulnerabilities; 138 tests pass (6 remain skipped), TypeScript checking and both production builds pass. The Windows installer repair test waits for process shutdown before removing the executable.
 
 ## [1.2.5] - 2026-11-02
 
