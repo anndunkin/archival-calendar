@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.5] - 2026-12-26
+
+### Changed
+- **Ingested Files** is sorted alphabetically by file name (newest first where a name repeats), including the **Check files…** results.
+
 ## [1.5.4] - 2026-12-26
 
 ### Changed
