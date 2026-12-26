@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-26
+
+### Fixed
+- High memory and processor use: the app reloaded the whole calendar every 1.5 seconds. It now loads once and reloads only after the data changes (import, clear, new or open database, settings).
+- A startup error on a brand-new installation while the welcome dialog was open.
+- The README gave the wrong folder for `pst-import.log`.
+
 ## [1.5.0] - 2026-12-26
 
 ### Added

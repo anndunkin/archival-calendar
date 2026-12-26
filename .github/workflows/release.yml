@@ -106,7 +106,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $old = Join-Path $env:RUNNER_TEMP 'previous-setup.exe'
-          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.4.0/Archival.Calendar.Setup.1.4.0.exe' -OutFile $old
+          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.5.0/Archival.Calendar.Setup.1.5.0.exe' -OutFile $old
           $new = Get-ChildItem 'release' -Filter '*Setup*.exe' | Select-Object -First 1
           $dir = Join-Path $env:RUNNER_TEMP 'ArchivalCalendarUpgrade'
           foreach ($setup in @($old, $new.FullName)) {
@@ -125,7 +125,7 @@ jobs:
           if (-not $app.HasExited) { & taskkill.exe /PID $app.Id /T /F | Out-Null; Start-Sleep -Seconds 5 }
           $u = Get-ChildItem $dir -Filter 'Uninstall*.exe' -File | Select-Object -First 1
           Start-Process -FilePath $u.FullName -ArgumentList '/S' -Wait
-          Write-Host "PASS: upgraded 1.4.0 to $version and launched"
+          Write-Host "PASS: upgraded 1.5.0 to $version and launched"
 
       # ── 8. Extract version from tag (strips leading 'v') ─────────────────────
       - name: Extract version

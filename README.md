@@ -111,7 +111,7 @@ first-run users have data to explore; they are never re-seeded after that.
   - **Merge missing details** fills blank fields on a matching entry and never
     overwrites. A backup (`archive.db.before-pst-<timestamp>`) is made first.
   - Reading can be cancelled. An unresponsive entry is skipped after 60 seconds,
-    and progress is logged to `%APPDATA%\Archival Calendar\pst-import.log`.
+    and progress is logged to `%APPDATA%\archival-calendar\pst-import.log`.
   - **Deleted Items:** leave *Also check Deleted Items* ticked, then choose
     **Review deleted entries…**. Only entries not already in the database or the
     chosen calendars (same title and date) are listed. Nothing is saved until

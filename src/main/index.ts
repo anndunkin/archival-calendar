@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 import { EventDatabase } from './database';
 import { buildMenu, setWindowTitle } from './menu';
 import { getSettings, setDatabasePath } from './settings';
-import { registerIpcHandlers, getCurrentDb } from './ipc-handlers';
+import { registerIpcHandlers, getCurrentDb, databaseOpened } from './ipc-handlers';
 import { loadSeedEvents } from './seed';
 import { IPC, SeedProgress } from '../shared/ipc';
 
@@ -88,6 +88,7 @@ export function openDatabaseAt(filePath: string): void {
   current.db = db;
   current.path = filePath;
   setDatabasePath(filePath);
+  databaseOpened();
   if (mainWindow) setWindowTitle(mainWindow, path.basename(filePath));
 }
 
