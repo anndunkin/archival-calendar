@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-26
+
+### Security
+- Cleared all 17 advisories in the build and test tools (`npm audit` reports none). Patched releases of `tar`, `parse5` and `semver` are forced through `package.json` overrides (with `node-gyp` 13, which works with the new `tar`) until the tools that use them update.
+- Removed `html-webpack-plugin`, the source of the HTML-parser advisories; a few lines in `webpack.renderer.config.cjs` now write `index.html`.
+
+### Changed
+- Building from source needs Node.js 22.22.2 or later.
+
 ## [1.5.2] - 2026-12-26
 
 ### Added

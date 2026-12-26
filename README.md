@@ -130,7 +130,7 @@ first-run users have data to explore; they are never re-seeded after that.
 
 ## Development
 
-Use Node.js 22 and npm for development and release builds. The Windows release workflow rebuilds the native SQLite module for Electron.
+Use Node.js 22.22.2 or later and npm for development and release builds. The Windows release workflow rebuilds the native SQLite module for Electron.
 
 ```bash
 npm install          # install dependencies

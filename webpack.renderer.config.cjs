@@ -1,5 +1,25 @@
 const path = require('path');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
+const fs = require('fs');
+const { sources, Compilation } = require('webpack');
+
+/** Writes index.html next to the bundle and adds the script tag to it. */
+const emitIndexHtml = {
+  apply(compiler) {
+    const template = path.resolve(__dirname, 'src/renderer/index.html');
+    compiler.hooks.thisCompilation.tap('emit-index-html', (compilation) => {
+      compilation.hooks.processAssets.tap(
+        { name: 'emit-index-html', stage: Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL },
+        () => {
+          compilation.fileDependencies.add(template);
+          const html = fs
+            .readFileSync(template, 'utf8')
+            .replace('</head>', '  <script defer src="renderer.js"></script>\n  </head>');
+          compilation.emitAsset('index.html', new sources.RawSource(html));
+        }
+      );
+    });
+  }
+};
 
 module.exports = {
   target: 'web',
@@ -25,12 +45,7 @@ module.exports = {
   resolve: {
     extensions: ['.tsx', '.ts', '.js', '.json']
   },
-  plugins: [
-    new HtmlWebpackPlugin({
-      template: './src/renderer/index.html',
-      filename: 'index.html'
-    })
-  ],
+  plugins: [emitIndexHtml],
   devServer: {
     port: 9000,
     static: path.resolve(__dirname, 'dist/renderer'),
