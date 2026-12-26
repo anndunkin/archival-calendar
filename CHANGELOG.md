@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-26
+
+### Changed
+- **Ingested Files** now opens in its own window, so you can scroll it while the file picker is open. It opens automatically beside the picker when you import a PST, CSV or ICS file, updates after each import, and can also be opened from **File → Ingested Files…**.
+- Status is now the second column.
+
 ## [1.5.3] - 2026-12-26
 
 ### Security

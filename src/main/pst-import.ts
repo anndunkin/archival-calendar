@@ -1,3 +1,4 @@
+import { refreshLogWindow, withLogWindow } from './log-window';
 import { ipcMain, dialog, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -29,11 +30,11 @@ export function registerPstHandlers(
   ipcMain.handle(IPC.PST_PICK, async () => {
     const win = getWindow();
     if (!win) return null;
-    const picked = await dialog.showOpenDialog(win, {
+    const picked = await withLogWindow(win, () => dialog.showOpenDialog(win, {
       title: 'Import Outlook PST (calendar only)',
       filters: [{ name: 'Outlook data file', extensions: ['pst', 'ost'] }],
       properties: ['openFile', 'multiSelections']
-    });
+    }));
     if (picked.canceled || !picked.filePaths.length) return null;
     const files: PstFileRead[] = [];
     reading = new AbortController();
@@ -93,6 +94,7 @@ export function registerPstHandlers(
         });
       }
     }
+    refreshLogWindow(); // failed and no-calendar files are logged as they are read
     pending = { token: nextToken++, files };
     return summarizePst(pending.token, files);
   });
@@ -102,8 +104,8 @@ export function registerPstHandlers(
     return reviewDeleted(requireDb(), pending.files, options);
   });
 
-  ipcMain.handle(IPC.INGEST_CHECK, async (): Promise<FileCheck[] | null> => {
-    const win = getWindow();
+  ipcMain.handle(IPC.INGEST_CHECK, async (event): Promise<FileCheck[] | null> => {
+    const win = BrowserWindow.fromWebContents(event.sender);
     if (!win) return null;
     const picked = await dialog.showOpenDialog(win, {
       title: 'Check whether files were already ingested',
@@ -129,6 +131,7 @@ export function registerPstHandlers(
     if (!pending || pending.token !== token) throw new Error('Choose the PST files again.');
     const result = commitPst(requireDb(), dbPath(), pending.files, options);
     pending = null;
+    refreshLogWindow();
     return result;
   });
 

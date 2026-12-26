@@ -120,6 +120,8 @@ first-run users have data to explore; they are never re-seeded after that.
     open database; files are recognised by SHA-256, so renamed copies are caught.
     Imports made before 1.5.0 are matched by name only. Clearing all events marks
     the earlier rows *events cleared*.
+  - **While choosing a file:** the Ingested Files list opens in a separate
+    window beside the picker. Drag it wherever suits you; close it any time.
   - **No calendar:** a PST with no calendar entries (Deleted Items included) is
     added to the log as *no calendar entries*, noting anything unreadable, so
     you know not to try it again. Files checked before 1.5.2 are not listed

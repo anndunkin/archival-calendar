@@ -7,6 +7,7 @@ import { buildMenu, setWindowTitle } from './menu';
 import { getSettings, setDatabasePath } from './settings';
 import { registerIpcHandlers, getCurrentDb, databaseOpened } from './ipc-handlers';
 import { loadSeedEvents } from './seed';
+import { closeLogWindow, refreshLogWindow } from './log-window';
 import { IPC, SeedProgress } from '../shared/ipc';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -89,6 +90,7 @@ export function openDatabaseAt(filePath: string): void {
   current.path = filePath;
   setDatabasePath(filePath);
   databaseOpened();
+  refreshLogWindow();
   if (mainWindow) setWindowTitle(mainWindow, path.basename(filePath));
 }
 
@@ -155,6 +157,7 @@ function createWindow(): void {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    closeLogWindow();
   });
 }
 

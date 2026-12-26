@@ -41,6 +41,7 @@ export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX
     <Modal
       title="Ingested Files"
       wide
+      closeOnBackdrop={false}
       onClose={onClose}
       footer={
         <>
@@ -78,7 +79,7 @@ export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX
         <table className="log-table">
           <thead>
             <tr>
-              {['File', 'Size', 'Date', 'Entries', 'New', 'Duplicates', 'From Deleted Items', 'Status'].map((h) => (
+              {['File', 'Status', 'Date', 'Entries', 'New', 'Duplicates', 'From Deleted Items', 'Size'].map((h) => (
                 <th key={h}>{h}</th>
               ))}
             </tr>
@@ -88,13 +89,13 @@ export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX
             {log?.map((e) => (
               <tr key={e.id}>
                 <td title={[e.path, e.sha256 && `SHA-256 ${e.sha256}`].filter(Boolean).join('\n')}>{e.filename}</td>
-                <td>{fmtSize(e.size)}</td>
+                <td>{e.status ?? 'complete'}</td>
                 <td>{when(e.imported_at)}</td>
                 <td>{num(e.total)}</td>
                 <td>{num(e.records_imported)}</td>
                 <td>{num(e.duplicates)}</td>
                 <td>{e.format === 'pst' ? num(e.from_deleted) : ''}</td>
-                <td>{e.status ?? 'complete'}</td>
+                <td>{fmtSize(e.size)}</td>
               </tr>
             ))}
           </tbody>
