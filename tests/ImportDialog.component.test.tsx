@@ -33,6 +33,7 @@ describe('ImportDialog', () => {
   it('commits the import and renders the summary', async () => {
     const summary: ImportSummary = {
       imported: 1,
+      merged: 0,
       skipped: 0,
       failed: 0,
       total: 1,

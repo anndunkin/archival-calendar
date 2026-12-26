@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
+### Added
+- Import calendar entries from Outlook PST and OST files (**File > Import > Outlook PST**), several files at once. Mail, contacts and tasks are not imported, and the PST is never modified.
+- Repeating meetings are expanded into individual dates, including moved and cancelled occurrences.
+- Time zone and end-year choices for PST imports.
+- **Merge missing details** duplicate option for all import types: fills blank fields on the existing entry and never overwrites.
+- Automatic database backup before each PST import.
+
+### Changed
+- All-day entries recorded with no time or with midnight now count as the same entry when detecting duplicates.
+- The Windows installer test now fails if the app shows an error box at startup.
+
+### Fixed
+- Worked around a `pst-extractor` 1.12.0 defect that stopped pre-2003 (ANSI) PST files from opening.
+
 ## [1.2.7] - 2026-11-30
 
 ### Maintenance

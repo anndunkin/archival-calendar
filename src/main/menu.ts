@@ -19,7 +19,7 @@ export function buildMenu(win: BrowserWindow): Menu {
           submenu: [
             { label: 'CSV…', click: () => send(win, 'import-csv') },
             { label: 'iCalendar (.ics)…', click: () => send(win, 'import-ics') },
-            { label: 'Outlook PST (coming soon)', enabled: false, click: () => {} }
+            { label: 'Outlook PST (calendar)…', click: () => send(win, 'import-pst') }
           ]
         },
         {

@@ -17,6 +17,10 @@ export const IPC = {
   IMPORT_APPLY_MAPPING: 'import:applyMapping',
   IMPORT_COMMIT: 'import:commit',
   IMPORT_LOG: 'import:log',
+  PST_PICK: 'pst:pick',
+  PST_COMMIT: 'pst:commit',
+  PST_CANCEL: 'pst:cancel',
+  PST_PROGRESS: 'pst:progress',
   EXPORT_ALL: 'export:all',
   // settings
   SETTINGS_GET: 'settings:get',
@@ -32,6 +36,13 @@ export interface SeedProgress {
   total: number;
 }
 
+export interface PstProgress {
+  file: string;
+  index: number;
+  total: number;
+  found: number;
+}
+
 export type MenuEvent =
   | 'view-day'
   | 'view-week'
@@ -43,6 +54,7 @@ export type MenuEvent =
   | 'jump-today'
   | 'import-csv'
   | 'import-ics'
+  | 'import-pst'
   | 'export-all-csv'
   | 'export-all-ics'
   | 'new-db'
