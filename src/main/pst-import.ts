@@ -67,7 +67,7 @@ export function registerPstHandlers(
         const message = err instanceof Error ? err.message : String(err);
         log(`failed ${name}: ${message}`);
         files.push({
-          name, items: [], skippedDeleted: 0, failed: 0, unreadableFolders: [], error: message
+          name, items: [], calendars: [], skippedDeleted: 0, failed: 0, unreadableFolders: [], error: message
         });
       }
     }

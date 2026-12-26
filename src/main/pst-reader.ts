@@ -6,8 +6,15 @@ import { PstItem } from '../shared/import/pst-events';
 import './pst-ansi-fix';
 import './pst-read-cache';
 
+export interface PstFolderInfo {
+  id: string; // position in the folder tree, e.g. root/0/1
+  name: string;
+  parent: string;
+}
+
 export interface PstReadResult {
   items: PstItem[];
+  calendars: PstFolderInfo[]; // folders that held at least one item
   skippedDeleted: number; // calendar items left in Deleted Items
   failed: number;
   unreadableFolders: string[];
@@ -47,7 +54,7 @@ function recipients(item: PSTAppointment): Record<number, string[]> {
   return names;
 }
 
-export function toPstItem(a: PSTAppointment, sourceFile: string): PstItem {
+export function toPstItem(a: PSTAppointment, sourceFile: string, calendar = ''): PstItem {
   const organizer = text(() => a.sentRepresentingName) || text(() => a.senderName);
   let required = text(() => a.toAttendees);
   let optional = text(() => a.ccAttendees);
@@ -70,7 +77,8 @@ export function toPstItem(a: PSTAppointment, sourceFile: string): PstItem {
     optional,
     recurrence: recurring ? safe(() => a.recurrenceStructure, null) : null,
     timeZone: recurring ? safe(() => a.timezone, null) : null,
-    sourceFile
+    sourceFile,
+    calendar
   };
 }
 
@@ -97,11 +105,11 @@ export async function readPst(
   skip: ReadonlySet<string> = new Set()
 ): Promise<PstReadResult> {
   const sourceFile = path.basename(filePath);
-  const result: PstReadResult = { items: [], skippedDeleted: 0, failed: 0, unreadableFolders: [] };
+  const result: PstReadResult = { items: [], calendars: [], skippedDeleted: 0, failed: 0, unreadableFolders: [] };
   const pst = new PSTFile(filePath);
   let visited = 0;
 
-  const walk = (folder: PSTFolder, deleted: boolean, id: string): void => {
+  const walk = (folder: PSTFolder, deleted: boolean, id: string, parent: string): void => {
     const name = text(() => folder.displayName) || '(top)';
     const step = (key: string, item: number) =>
       onStep?.({ key, folder: name, item, checked: visited, found: result.items.length });
@@ -138,7 +146,10 @@ export async function readPst(
           // Custom form classes (IPM.Appointment.X) arrive as plain messages.
           const Appointment = appointmentClass();
           if (!(child instanceof Appointment)) Object.setPrototypeOf(child, Appointment.prototype);
-          result.items.push(toPstItem(child as PSTAppointment, sourceFile));
+          if (result.calendars[result.calendars.length - 1]?.id !== id) {
+            result.calendars.push({ id, name, parent });
+          }
+          result.items.push(toPstItem(child as PSTAppointment, sourceFile, id));
         }
       }
     }
@@ -152,13 +163,13 @@ export async function readPst(
       if (!/search|reminders|tracked mail/i.test(name)) result.unreadableFolders.push(name || '(unnamed)');
     }
     children.forEach((sub, n) => {
-      if (!skip.has(`${id}/${n}#open`)) walk(sub, inDeleted, `${id}/${n}`);
+      if (!skip.has(`${id}/${n}#open`)) walk(sub, inDeleted, `${id}/${n}`, name);
       else result.unreadableFolders.push(`${name} (subfolder ${n + 1})`);
     });
   };
 
   try {
-    walk(pst.getRootFolder(), false, 'root');
+    walk(pst.getRootFolder(), false, 'root', '');
   } finally {
     pst.close();
   }

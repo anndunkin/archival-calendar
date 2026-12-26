@@ -9,7 +9,7 @@ can export them to a single file for whatever reminder tool you use.
 
 Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
 
-**Current release: v1.3.1**
+**Current release: v1.4.0**
 
 ## Features
 
@@ -98,6 +98,8 @@ first-run users have data to explore; they are never re-seeded after that.
   optional) properties.
 - **Outlook PST / OST** — **File → Import → Outlook PST (calendar)**. Choose one
   or more files. Only calendar entries are read; the file is not modified.
+  - Tick the calendars to import. Only the file's main **Calendar** is ticked by
+    default, so shared calendars are left out unless you choose them.
   - Items in Deleted Items are left out and counted.
   - Repeating meetings become one entry per date, with moved and cancelled
     occurrences applied. Series with no end date stop at the year you choose.

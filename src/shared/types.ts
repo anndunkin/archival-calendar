@@ -40,7 +40,19 @@ export interface ImportSummary {
   errors: string[];
 }
 
+export interface PstCalendar {
+  key: string; // identifies the calendar when committing
+  file: string;
+  name: string;
+  count: number;
+  series: number;
+  firstDate: string;
+  lastDate: string;
+  own: boolean; // the file's main calendar, ticked by default
+}
+
 export interface PstSummary {
+  calendars: PstCalendar[];
   token: number;
   files: { name: string; appointments: number; series: number; error?: string }[];
   appointments: number;
@@ -56,6 +68,7 @@ export interface PstCommitOptions {
   strategy: DuplicateStrategy;
   timeZone: string;
   throughYear: number;
+  calendars: string[]; // keys of the calendars to import
 }
 
 export interface PstResult extends ImportSummary {

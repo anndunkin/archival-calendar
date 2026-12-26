@@ -85,7 +85,7 @@ describe('recurrence expansion', () => {
 
 const item = (over: Partial<PstItem>): PstItem => ({
   subject: 'S', start: null, end: null, allDay: false, location: '', description: '', category: '',
-  organizer: '', required: '', optional: '', recurrence: null, timeZone: null, sourceFile: 'a.pst', ...over
+  organizer: '', required: '', optional: '', recurrence: null, timeZone: null, sourceFile: 'a.pst', calendar: 'root/0', ...over
 });
 const options = { timeZone: 'America/New_York', throughYear: 2019 };
 

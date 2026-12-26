@@ -16,6 +16,7 @@ export interface PstItem {
   recurrence: Buffer | null; // PidLidAppointmentRecur
   timeZone: Buffer | null; // PidLidTimeZoneStruct
   sourceFile: string;
+  calendar: string; // id of the calendar folder it came from
 }
 
 export interface PstBuildOptions {
