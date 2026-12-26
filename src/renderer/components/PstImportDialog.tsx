@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DuplicateStrategy, PstResult, PstSummary } from '../../shared/types';
+import { DeletedCandidate, DuplicateStrategy, PstResult, PstSummary } from '../../shared/types';
+import { DeletedReview } from './DeletedReview';
 import { PstProgress } from '../../shared/ipc';
 import { Modal } from './Modal';
 
@@ -19,6 +20,9 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
+  const [includeDeleted, setIncludeDeleted] = useState(true);
+  const [candidates, setCandidates] = useState<DeletedCandidate[] | null>(null);
+  const [restore, setRestore] = useState<Set<string>>(new Set());
   const started = useRef(false);
 
   const zones = (Intl as unknown as { supportedValuesOf(key: string): string[] })
@@ -42,22 +46,36 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
     );
   }, [onClose]);
 
-  const run = async () => {
-    if (!summary) return;
+  const choices = () => ({ strategy, timeZone, throughYear, calendars: [...selected] });
+
+  const work = async (task: () => Promise<void>) => {
     setBusy(true);
-    // Let the busy state paint before the main process starts writing.
+    // Let the busy state paint before the main process starts working.
     await new Promise((resolve) => setTimeout(resolve, 50));
     try {
-      setResult(
-        await window.archivalCalendar.commitPst(summary.token, {
-          strategy, timeZone, throughYear, calendars: [...selected]
-        })
-      );
+      await task();
     } catch (err) {
       setError(String(err));
     }
     setBusy(false);
   };
+
+  const review = () =>
+    work(async () => {
+      const found = await window.archivalCalendar.reviewPst(summary!.token, choices());
+      setRestore(new Set(found.filter((c) => !c.note).map((c) => c.id)));
+      setCandidates(found);
+    });
+
+  const run = () =>
+    work(async () => {
+      setResult(
+        await window.archivalCalendar.commitPst(summary!.token, {
+          ...choices(),
+          deleted: candidates ? [...restore] : []
+        })
+      );
+    });
 
   const cancel = () => {
     void window.archivalCalendar.cancelPst();
@@ -121,6 +139,29 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
       if (!next.delete(key)) next.add(key);
       return next;
     });
+  if (candidates) {
+    return (
+      <Modal
+        title="Review Deleted Entries"
+        wide
+        closeOnBackdrop={false}
+        onClose={busy ? () => undefined : cancel}
+        footer={
+          <>
+            <button onClick={() => setCandidates(null)} disabled={busy}>Back</button>
+            <button onClick={cancel} disabled={busy}>Cancel</button>
+            <button className="primary" onClick={run} disabled={busy || chosenCount + restore.size === 0}>
+              {busy ? 'Importing…' : 'Import'}
+            </button>
+          </>
+        }
+      >
+        <DeletedReview candidates={candidates} selected={restore} onChange={setRestore} disabled={busy} />
+      </Modal>
+    );
+  }
+  const reviewing = includeDeleted && summary.deleted > 0;
+
   const years = (c: { firstDate: string; lastDate: string }) => {
     const [from, to] = [c.firstDate.slice(0, 4), c.lastDate.slice(0, 4)];
     return from ? `, ${from === to ? from : `${from} to ${to}`}` : '';
@@ -133,8 +174,14 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
       footer={
         <>
           <button onClick={cancel} disabled={busy}>Cancel</button>
-          <button className="primary" onClick={run} disabled={busy || chosenCount === 0}>
-            {busy ? 'Importing…' : 'Import'}
+          <button
+            className="primary"
+            onClick={reviewing ? review : run}
+            disabled={busy || (chosenCount === 0 && !reviewing)}
+          >
+            {reviewing
+              ? busy ? 'Comparing…' : 'Review deleted entries…'
+              : busy ? 'Importing…' : 'Import'}
           </button>
         </>
       }
@@ -146,6 +193,14 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
             {f.error
               ? `could not be opened (${f.error})`
               : `${f.appointments} calendar items, ${f.series} of them repeating`}
+            {f.previous && (
+              <strong>
+                {' '}
+                {f.previous.sameContent ? 'Already ingested' : 'A file with this name was ingested'} on{' '}
+                {new Date(f.previous.imported_at).toLocaleDateString()}
+                {f.previous.sameContent && f.previous.filename !== f.name ? ` as ${f.previous.filename}` : ''}.
+              </strong>
+            )}
           </li>
         ))}
       </ul>
@@ -174,8 +229,17 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
           </div>
         </fieldset>
       )}
-      {summary.skippedDeleted > 0 && (
-        <p className="muted">{summary.skippedDeleted} items in Deleted Items are left out.</p>
+      {summary.deleted > 0 && (
+        <label style={{ display: 'flex', marginBottom: 8 }}>
+          <input
+            type="checkbox"
+            style={{ width: 'auto', marginRight: 8 }}
+            checked={includeDeleted}
+            disabled={busy}
+            onChange={(e) => setIncludeDeleted(e.target.checked)}
+          />
+          Also check Deleted Items ({summary.deleted} items) and let me review what is missing
+        </label>
       )}
       {summary.unreadable > 0 && <p className="muted">{summary.unreadable} items could not be read.</p>}
       {summary.unreadableFolders.length > 0 && (

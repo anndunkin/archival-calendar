@@ -5,12 +5,15 @@ interface ModalProps {
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  wide?: boolean;
+  /** Set false where a stray click outside would lose the user's choices. */
+  closeOnBackdrop?: boolean;
 }
 
-export function Modal({ title, onClose, children, footer }: ModalProps): React.JSX.Element {
+export function Modal({ title, onClose, children, footer, wide, closeOnBackdrop = true }: ModalProps): React.JSX.Element {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onClick={closeOnBackdrop ? onClose : undefined}>
+      <div className={wide ? 'modal modal-wide' : 'modal'} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{title}</h2>
           <button className="modal-close" aria-label="Close" onClick={onClose}>

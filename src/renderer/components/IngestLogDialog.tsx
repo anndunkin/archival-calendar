@@ -1,0 +1,107 @@
+import React, { useEffect, useState } from 'react';
+import { FileCheck, ImportLogEntry } from '../../shared/types';
+import { Modal } from './Modal';
+
+export function fmtSize(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined) return '?';
+  const units = ['bytes', 'KB', 'MB', 'GB'];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${unit ? value.toFixed(1) : value} ${units[unit]}`;
+}
+
+const when = (iso: string) => new Date(iso).toLocaleString();
+const num = (n: number | null | undefined) => (n === null || n === undefined ? '?' : n.toLocaleString());
+
+export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
+  const [log, setLog] = useState<ImportLogEntry[] | null>(null);
+  const [checks, setChecks] = useState<FileCheck[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    window.archivalCalendar.importLog().then(setLog, (err) => setError(String(err)));
+  }, []);
+
+  const check = async () => {
+    setBusy(true);
+    try {
+      setChecks((await window.archivalCalendar.checkIngested()) ?? []);
+    } catch (err) {
+      setError(String(err));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Modal
+      title="Ingested Files"
+      wide
+      onClose={onClose}
+      footer={
+        <>
+          <button onClick={check} disabled={busy}>{busy ? 'Checking…' : 'Check files…'}</button>
+          <button className="primary" onClick={onClose}>Close</button>
+        </>
+      }
+    >
+      {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
+      {checks.length > 0 && (
+        <div className="table-scroll">
+          <table className="log-table">
+            <thead><tr><th>File</th><th>Size</th><th>Already ingested?</th></tr></thead>
+            <tbody>
+              {checks.map((c, i) => (
+                <tr key={i}>
+                  <td>{c.name}</td>
+                  <td>{fmtSize(c.size)}</td>
+                  <td>
+                    {c.error
+                      ? `Error: ${c.error}`
+                      : !c.previous
+                        ? 'No, new'
+                        : `${c.previous.sameContent ? 'YES' : 'Probably (same name)'}, as ${c.previous.filename}, ${when(c.previous.imported_at)}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="table-scroll">
+        <table className="log-table">
+          <thead>
+            <tr>
+              {['File', 'Size', 'Imported', 'Entries', 'New', 'Duplicates', 'From Deleted Items', 'Status'].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {log?.length === 0 && <tr><td colSpan={8}>Nothing ingested yet.</td></tr>}
+            {log?.map((e) => (
+              <tr key={e.id}>
+                <td title={[e.path, e.sha256 && `SHA-256 ${e.sha256}`].filter(Boolean).join('\n')}>{e.filename}</td>
+                <td>{fmtSize(e.size)}</td>
+                <td>{when(e.imported_at)}</td>
+                <td>{num(e.total)}</td>
+                <td>{num(e.records_imported)}</td>
+                <td>{num(e.duplicates)}</td>
+                <td>{e.format === 'pst' ? num(e.from_deleted) : ''}</td>
+                <td>{e.status ?? 'complete'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted">
+        Each calendar database keeps its own log. Files imported before version 1.5.0 show "?" where
+        details were not recorded.
+      </p>
+    </Modal>
+  );
+}

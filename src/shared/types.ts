@@ -25,6 +25,45 @@ export interface ImportLogEntry {
   format: string;
   records_imported: number;
   imported_at: string;
+  // Recorded since 1.5.0; older rows have null.
+  path?: string | null;
+  size?: number | null;
+  sha256?: string | null;
+  total?: number | null;
+  duplicates?: number | null;
+  from_deleted?: number | null;
+  status?: string | null;
+}
+
+export type FileFacts = Pick<ImportLogEntry, 'path' | 'size' | 'sha256'>;
+
+/** An earlier ingest of the same file. */
+export interface PreviousIngest {
+  filename: string;
+  imported_at: string;
+  sameContent: boolean; // false: only the name matches a record made before 1.5.0
+}
+
+export interface FileCheck {
+  name: string;
+  size: number;
+  previous: PreviousIngest | null;
+  error?: string;
+}
+
+/** An entry found only in Deleted Items, offered for review. */
+export interface DeletedCandidate {
+  id: string;
+  file: string;
+  subject: string;
+  location: string;
+  organizer: string;
+  attendees: string;
+  firstDate: string;
+  lastDate: string;
+  time: string; // '' for all-day
+  count: number; // dates that would be added
+  note: '' | 'cancelled' | 'moved' | 'series';
 }
 
 export type ImportFormat = 'csv' | 'ics' | 'pst';
@@ -54,10 +93,16 @@ export interface PstCalendar {
 export interface PstSummary {
   calendars: PstCalendar[];
   token: number;
-  files: { name: string; appointments: number; series: number; error?: string }[];
+  files: {
+    name: string;
+    appointments: number;
+    series: number;
+    error?: string;
+    previous?: PreviousIngest | null;
+  }[];
   appointments: number;
   series: number;
-  skippedDeleted: number;
+  deleted: number; // calendar items found in Deleted Items
   unreadable: number;
   unreadableFolders: string[];
   firstDate: string;
@@ -69,6 +114,7 @@ export interface PstCommitOptions {
   timeZone: string;
   throughYear: number;
   calendars: string[]; // keys of the calendars to import
+  deleted?: string[]; // ids of the reviewed Deleted Items entries to import
 }
 
 export interface PstResult extends ImportSummary {

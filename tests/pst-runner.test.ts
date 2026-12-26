@@ -14,7 +14,7 @@ beforeAll(() =>
      if (workerData.filePath === 'jam' && !workerData.skip.includes('a#1')) { step('a#1'); for (;;) {} }
      parentPort.postMessage({ type: 'done', result: {
        items: [{ recurrence: new Uint8Array([1, 2]), timeZone: null }],
-       skippedDeleted: 0, failed: workerData.skip.length, unreadableFolders: [] } });`
+       deletedItems: [], failed: workerData.skip.length, unreadableFolders: [] } });`
   )
 );
 

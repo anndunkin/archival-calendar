@@ -25,6 +25,10 @@ Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
 - **ICS import** via a dependency-free iCalendar parser (handles folded lines,
   all-day events, `RRULE`, categories).
 - **Outlook PST/OST import** of calendar entries, including repeating meetings.
+- **Deleted Items review** for PST imports: pick which entries that exist only in
+  Deleted Items to bring back, before anything is saved.
+- **Ingested-files log** (**File → Ingested Files…**), with a check for files
+  already imported.
 - **Duplicate handling** on import (skip, merge missing details, or keep both)
   matched on subject + start date/time.
 - **Annual Recurring Events detection** — groups events landing on the same
@@ -108,6 +112,14 @@ first-run users have data to explore; they are never re-seeded after that.
     overwrites. A backup (`archive.db.before-pst-<timestamp>`) is made first.
   - Reading can be cancelled. An unresponsive entry is skipped after 60 seconds,
     and progress is logged to `%APPDATA%\Archival Calendar\pst-import.log`.
+  - **Deleted Items:** leave *Also check Deleted Items* ticked, then choose
+    **Review deleted entries…**. Only entries not already in the database or the
+    chosen calendars (same title and date) are listed. Nothing is saved until
+    you choose **Import**. To compare across several PSTs, select them together.
+  - **Already ingested:** **File → Ingested Files…** lists every import for the
+    open database; files are recognised by SHA-256, so renamed copies are caught.
+    Imports made before 1.5.0 are matched by name only. Clearing all events marks
+    the earlier rows *events cleared*.
   - Limits: attachments are not imported, and folders or items that cannot be
     read are reported. Both ANSI (pre-2003) and Unicode files are accepted;
     calendar entries have been tested with Unicode files only.

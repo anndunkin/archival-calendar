@@ -5,7 +5,7 @@ import { EventDatabase } from '../src/main/database';
 import { commitPst, summarizePst, PstFileRead } from '../src/main/pst-commit';
 
 const file = (name: string, over = {}): PstFileRead => ({
-  name, skippedDeleted: 0, failed: 0, unreadableFolders: [],
+  name, deletedItems: [], failed: 0, unreadableFolders: [],
   calendars: [{ id: 'root/0', name: 'Calendar', parent: 'Top' }],
   items: [{
     subject: 'Staff meeting', start: new Date('2001-06-04T14:00:00Z'), end: new Date('2001-06-04T15:00:00Z'),

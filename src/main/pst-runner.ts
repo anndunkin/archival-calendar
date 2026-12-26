@@ -72,7 +72,7 @@ function attempt(options: RunOptions, skip: string[]): Promise<Outcome> {
 /** Buffers arrive from a worker as plain Uint8Arrays. */
 function revive(result: PstReadResult): PstReadResult {
   const buffer = (b: Uint8Array | null) => (b ? Buffer.from(b) : null);
-  for (const item of result.items) {
+  for (const item of [...result.items, ...result.deletedItems]) {
     item.recurrence = buffer(item.recurrence);
     item.timeZone = buffer(item.timeZone);
   }
