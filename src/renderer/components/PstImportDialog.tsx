@@ -193,12 +193,19 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
             {f.error
               ? `could not be opened (${f.error})`
               : `${f.appointments} calendar items, ${f.series} of them repeating`}
+            {f.noCalendar && <span>. Listed in Ingested Files as: {f.noCalendar}.</span>}
             {f.previous && (
               <strong>
                 {' '}
-                {f.previous.sameContent ? 'Already ingested' : 'A file with this name was ingested'} on{' '}
-                {new Date(f.previous.imported_at).toLocaleDateString()}
-                {f.previous.sameContent && f.previous.filename !== f.name ? ` as ${f.previous.filename}` : ''}.
+                {f.previous.status?.startsWith('no calendar') ? (
+                  <>Checked before on {new Date(f.previous.imported_at).toLocaleDateString()}: {f.previous.status}.</>
+                ) : (
+                  <>
+                    {f.previous.sameContent ? 'Already ingested' : 'A file with this name was ingested'} on{' '}
+                    {new Date(f.previous.imported_at).toLocaleDateString()}
+                    {f.previous.sameContent && f.previous.filename !== f.name ? ` as ${f.previous.filename}` : ''}.
+                  </>
+                )}
               </strong>
             )}
           </li>

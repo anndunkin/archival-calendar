@@ -41,6 +41,7 @@ export type FileFacts = Pick<ImportLogEntry, 'path' | 'size' | 'sha256'>;
 export interface PreviousIngest {
   filename: string;
   imported_at: string;
+  status?: string | null;
   sameContent: boolean; // false: only the name matches a record made before 1.5.0
 }
 
@@ -98,6 +99,7 @@ export interface PstSummary {
     appointments: number;
     series: number;
     error?: string;
+    noCalendar?: string; // why it was logged as having none
     previous?: PreviousIngest | null;
   }[];
   appointments: number;

@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { EventDatabase } from './database';
 import { runPstRead, PstCancelled } from './pst-runner';
-import { commitPst, reviewDeleted, summarizePst, PstFileRead } from './pst-commit';
+import { commitPst, reviewDeleted, summarizePst, PstFileRead, noCalendarStatus } from './pst-commit';
 import { hashFile } from './file-hash';
 import { IPC } from '../shared/ipc';
 import { PstCommitOptions, FileCheck, FileFacts, PreviousIngest } from '../shared/types';
@@ -69,6 +69,13 @@ export function registerPstHandlers(
           onStall: (step) => log(`no response: folder "${step.folder}" item ${step.item}; skipping`)
         });
         log(`finished ${name}: ${read.items.length} calendar items, ${read.deletedItems.length} deleted, ${read.failed} unreadable`);
+        const status = noCalendarStatus(read);
+        if (status) {
+          requireDb().logImport({
+            ...facts, filename: name, format: 'pst', records_imported: 0, total: 0, duplicates: 0,
+            from_deleted: 0, status, imported_at: new Date().toISOString()
+          });
+        }
         files.push({ name, facts, previous, ...read });
       } catch (err) {
         if (err instanceof PstCancelled || signal.aborted) {
