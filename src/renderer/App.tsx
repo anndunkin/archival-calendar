@@ -18,6 +18,7 @@ import { WeekView } from './components/WeekView';
 import { DayPanel } from './components/DayPanel';
 import { RecurringEvents } from './components/RecurringEvents';
 import { ImportDialog } from './components/ImportDialog';
+import { PstImportDialog } from './components/PstImportDialog';
 import { FieldMapper } from './components/FieldMapper';
 import { SettingsDialog } from './components/SettingsDialog';
 import { Modal } from './components/Modal';
@@ -56,6 +57,7 @@ export function App(): React.JSX.Element {
   const [mappingEvents, setMappingEvents] = useState<NewEvent[] | null>(null);
   const [showMapper, setShowMapper] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showPst, setShowPst] = useState(false);
   const [message, setMessage] = useState<{ title: string; body: string } | null>(null);
   const [seeding, setSeeding] = useState<{ total: number } | null>(null);
 
@@ -185,6 +187,9 @@ export function App(): React.JSX.Element {
           break;
         case 'import-ics':
           await handleImportPick('ics');
+          break;
+        case 'import-pst':
+          setShowPst(true);
           break;
         case 'export-all-csv':
           await handleExportAll('csv');
@@ -468,8 +473,17 @@ export function App(): React.JSX.Element {
             void refresh();
             notify(
               'Import Complete',
-              `${summary.imported} imported, ${summary.skipped} skipped, ${summary.failed} failed.`
+              `${summary.imported} imported, ${summary.merged} merged, ${summary.skipped} skipped, ${summary.failed} failed.`
             );
+          }}
+        />
+      )}
+
+      {showPst && (
+        <PstImportDialog
+          onClose={() => {
+            setShowPst(false);
+            void refresh();
           }}
         />
       )}

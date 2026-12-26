@@ -27,16 +27,41 @@ export interface ImportLogEntry {
   imported_at: string;
 }
 
-export type ImportFormat = 'csv' | 'ics';
+export type ImportFormat = 'csv' | 'ics' | 'pst';
 
-export type DuplicateStrategy = 'skip' | 'create';
+export type DuplicateStrategy = 'merge' | 'skip' | 'create';
 
 export interface ImportSummary {
   imported: number;
   skipped: number;
+  merged: number; // existing entries that gained details
   failed: number;
   total: number;
   errors: string[];
+}
+
+export interface PstSummary {
+  token: number;
+  files: { name: string; appointments: number; series: number; error?: string }[];
+  appointments: number;
+  series: number;
+  skippedDeleted: number;
+  unreadable: number;
+  unreadableFolders: string[];
+  firstDate: string;
+  lastDate: string;
+}
+
+export interface PstCommitOptions {
+  strategy: DuplicateStrategy;
+  timeZone: string;
+  throughYear: number;
+}
+
+export interface PstResult extends ImportSummary {
+  firstDate: string;
+  lastDate: string;
+  backupPath: string | null;
 }
 
 export interface ParsedImport {

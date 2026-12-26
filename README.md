@@ -9,7 +9,7 @@ can export them to a single file for whatever reminder tool you use.
 
 Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
 
-**Current release: v1.2.7**
+**Current release: v1.3.0**
 
 ## Features
 
@@ -24,8 +24,9 @@ Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
   with the Cancel/Continue buttons always reachable.
 - **ICS import** via a dependency-free iCalendar parser (handles folded lines,
   all-day events, `RRULE`, categories).
-- **Duplicate handling** on import (skip duplicates, or keep both) matched on
-  subject + start date/time.
+- **Outlook PST/OST import** of calendar entries, including repeating meetings.
+- **Duplicate handling** on import (skip, merge missing details, or keep both)
+  matched on subject + start date/time.
 - **Annual Recurring Events detection** — groups events landing on the same
   month & day across two or more years, or carrying `RRULE:FREQ=YEARLY`, with an
   optional fuzzy-subject matching mode. Recurring *meetings* are filtered out: if
@@ -95,15 +96,17 @@ first-run users have data to explore; they are never re-seeded after that.
 - **ICS / iCalendar** — standard `.ics` files, including all-day events, folded
   lines, categories, recurrence rules, and `ORGANIZER`/`ATTENDEE` (required vs.
   optional) properties.
-- **Outlook PST — _not supported in v1_ (known limitation).** The import dialog
-  lists "Outlook PST (coming soon)" as a disabled option. For now, export your
-  Outlook calendar to CSV or ICS instead:
-  - **CSV:** File → Open & Export → Import/Export → Export to a file → Comma
-    Separated Values.
-  - **ICS:** drag calendar events to the desktop, or use Save As → iCalendar.
-
-  Native PST support is planned for a future release (likely via `pst-extractor`
-  or similar).
+- **Outlook PST / OST** — **File → Import → Outlook PST (calendar)**. Choose one
+  or more files. Only calendar entries are read; the file is not modified.
+  - Items in Deleted Items are left out and counted.
+  - Repeating meetings become one entry per date, with moved and cancelled
+    occurrences applied. Series with no end date stop at the year you choose.
+  - Times are shown in the time zone you choose. All-day entries keep their date.
+  - **Merge missing details** fills blank fields on a matching entry and never
+    overwrites. A backup (`archive.db.before-pst-<timestamp>`) is made first.
+  - Limits: attachments are not imported, and folders or items that cannot be
+    read are reported. Both ANSI (pre-2003) and Unicode files are accepted;
+    calendar entries have been tested with Unicode files only.
 
 ## Development
 

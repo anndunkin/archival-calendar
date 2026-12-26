@@ -1,11 +1,12 @@
 import { EventDatabase } from './database';
 import {
+  CalendarEvent,
   NewEvent,
   DuplicateStrategy,
   ImportSummary,
   ImportFormat
 } from '../shared/types';
-import { buildDuplicateIndex, isDuplicate, dupKey } from '../shared/import/duplicates';
+import { missingDetails, dupKey } from '../shared/import/duplicates';
 
 /**
  * Commit parsed events into the database applying the chosen duplicate strategy,
@@ -21,31 +22,50 @@ export function commitImport(
   const summary: ImportSummary = {
     imported: 0,
     skipped: 0,
+    merged: 0,
     failed: 0,
     total: events.length,
     errors: []
   };
 
-  const index = buildDuplicateIndex(db.list());
+  db.transaction(() => {
+    const index = new Map<string, CalendarEvent>();
+    for (const row of db.list()) index.set(dupKey(row), row);
 
-  for (const candidate of events) {
-    try {
-      if (!candidate.subject && !candidate.start_date) {
+    for (const candidate of events) {
+      try {
+        if (!candidate.subject && !candidate.start_date) {
+          summary.failed++;
+          continue;
+        }
+        const match = index.get(dupKey(candidate));
+        if (match && strategy === 'skip') {
+          summary.skipped++;
+          continue;
+        }
+        if (match && strategy === 'merge') {
+          const patch = missingDetails(match, candidate);
+          if (Object.keys(patch).length === 0) {
+            summary.skipped++;
+          } else {
+            db.update(match.id!, patch);
+            Object.assign(match, patch);
+            summary.merged++;
+          }
+          continue;
+        }
+        const created = db.create({
+          ...candidate,
+          source_file: candidate.source_file || meta.filename
+        });
+        index.set(dupKey(candidate), created);
+        summary.imported++;
+      } catch (err) {
         summary.failed++;
-        continue;
+        summary.errors.push(err instanceof Error ? err.message : String(err));
       }
-      if (isDuplicate(candidate, index) && strategy === 'skip') {
-        summary.skipped++;
-        continue;
-      }
-      db.create({ ...candidate, source_file: meta.filename });
-      index.add(dupKey(candidate));
-      summary.imported++;
-    } catch (err) {
-      summary.failed++;
-      summary.errors.push(err instanceof Error ? err.message : String(err));
     }
-  }
+  });
 
   db.logImport({
     filename: meta.filename,

@@ -132,6 +132,24 @@ export class EventDatabase {
     return created;
   }
 
+  /** Set the given columns on one row. */
+  update(id: number, patch: NewEvent): void {
+    const columns = COLUMNS.filter((c) => c in patch);
+    if (!columns.length) return;
+    this.db
+      .prepare(`UPDATE events SET ${columns.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+      .run(...(columns.map((c) => patch[c as keyof NewEvent]) as never[]), id);
+  }
+
+  transaction<T>(work: () => T): T {
+    return this.db.transaction(work)();
+  }
+
+  /** Write a consistent copy of the database to a new file. */
+  backupTo(filePath: string): void {
+    this.db.prepare('VACUUM INTO ?').run(filePath);
+  }
+
   delete(id: number): boolean {
     return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;
   }

@@ -44,6 +44,9 @@ export function ImportDialog({ picked, events, onCancel, onDone }: ImportDialogP
             <b>{summary.skipped}</b> skipped (duplicates)
           </span>
           <span className="summary-stat">
+            <b>{summary.merged}</b> merged
+          </span>
+          <span className="summary-stat">
             <b>{summary.failed}</b> failed to parse
           </span>
           <span className="summary-stat">
@@ -84,7 +87,7 @@ export function ImportDialog({ picked, events, onCancel, onDone }: ImportDialogP
       </p>
       <p className="muted">When a duplicate is detected (same subject + start date/time):</p>
       <div className="radio-group">
-        {(['skip', 'create'] as DuplicateStrategy[]).map((s) => (
+        {(['skip', 'merge', 'create'] as DuplicateStrategy[]).map((s) => (
           <label key={s}>
             <input
               type="radio"
@@ -94,6 +97,7 @@ export function ImportDialog({ picked, events, onCancel, onDone }: ImportDialogP
               onChange={() => setStrategy(s)}
             />
             {s === 'skip' && 'Skip duplicates'}
+            {s === 'merge' && 'Merge missing details'}
             {s === 'create' && 'Import anyway (keep both)'}
           </label>
         ))}

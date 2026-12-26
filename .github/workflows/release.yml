@@ -71,6 +71,8 @@ jobs:
           Start-Sleep -Seconds 8
           $app.Refresh()
           if ($app.HasExited -and $app.ExitCode -ne 0) { throw "Installed app exited with code $($app.ExitCode)" }
+          # A crash while loading leaves an "Error" box open with the process alive.
+          if (-not $app.HasExited -and $app.MainWindowTitle -notmatch 'Archival Calendar') { throw "Unexpected window at startup: '$($app.MainWindowTitle)'" }
           if (-not $app.HasExited) { & taskkill.exe /PID $app.Id /T /F | Out-Null }
           for ($i = 0; $i -lt 30; $i++) {
             $app.Refresh()

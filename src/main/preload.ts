@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, MenuEvent, SeedProgress } from '../shared/ipc';
+import { IPC, MenuEvent, SeedProgress, PstProgress } from '../shared/ipc';
 import {
   CalendarEvent,
   AppSettings,
@@ -10,7 +10,10 @@ import {
   FieldMapping,
   ImportLogEntry,
   NewEvent,
-  RecurringItem
+  RecurringItem,
+  PstSummary,
+  PstCommitOptions,
+  PstResult
 } from '../shared/types';
 
 export interface PickedImport extends ParsedImport {
@@ -58,6 +61,16 @@ const api = {
   importLog: (): Promise<ImportLogEntry[]> => ipcRenderer.invoke(IPC.IMPORT_LOG),
   exportAll: (format: 'csv' | 'ics'): Promise<{ path: string | null }> =>
     ipcRenderer.invoke(IPC.EXPORT_ALL, format),
+
+  pickPst: (): Promise<PstSummary | null> => ipcRenderer.invoke(IPC.PST_PICK),
+  commitPst: (token: number, options: PstCommitOptions): Promise<PstResult> =>
+    ipcRenderer.invoke(IPC.PST_COMMIT, token, options),
+  cancelPst: (): Promise<void> => ipcRenderer.invoke(IPC.PST_CANCEL),
+  onPstProgress: (handler: (progress: PstProgress) => void): (() => void) => {
+    const listener = (_e: unknown, progress: PstProgress) => handler(progress);
+    ipcRenderer.on(IPC.PST_PROGRESS, listener);
+    return () => ipcRenderer.removeListener(IPC.PST_PROGRESS, listener);
+  },
 
   // settings
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.SETTINGS_GET),

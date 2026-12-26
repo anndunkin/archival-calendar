@@ -6,6 +6,7 @@ import { IPC } from '../shared/ipc';
 import { NewEvent, DuplicateStrategy, ImportFormat, FieldMapping } from '../shared/types';
 import { detectFormat, parseByFormat, applyMapping } from '../shared/import';
 import { commitImport } from './import-service';
+import { registerPstHandlers } from './pst-import';
 import {
   exportEventsCsv,
   exportEventsIcs,
@@ -30,7 +31,7 @@ function requireDb(): EventDatabase {
   return holder.db;
 }
 
-const IMPORT_FILTERS: Record<ImportFormat, Electron.FileFilter[]> = {
+const IMPORT_FILTERS: Record<Exclude<ImportFormat, 'pst'>, Electron.FileFilter[]> = {
   csv: [{ name: 'CSV', extensions: ['csv'] }],
   ics: [{ name: 'iCalendar', extensions: ['ics', 'ical', 'ifb'] }]
 };
@@ -114,7 +115,7 @@ export function registerIpcHandlers(
   });
 
   // --- import ---
-  ipcMain.handle(IPC.IMPORT_PICK, async (_e, format: ImportFormat) => {
+  ipcMain.handle(IPC.IMPORT_PICK, async (_e, format: Exclude<ImportFormat, 'pst'>) => {
     const win = getWindow();
     if (!win) return null;
     const result = await dialog.showOpenDialog(win, {
@@ -149,6 +150,8 @@ export function registerIpcHandlers(
       meta: { filename: string; format: ImportFormat }
     ) => commitImport(requireDb(), events, strategy, meta)
   );
+
+  registerPstHandlers(getWindow, requireDb, () => holder.path);
 
   ipcMain.handle(IPC.IMPORT_LOG, () => requireDb().importLog());
 
