@@ -28,7 +28,8 @@ const node = {
 const mainConfig = {
   target: 'electron-main',
   entry: {
-    index: './src/main/index.ts'
+    index: './src/main/index.ts',
+    'pst-worker': './src/main/pst-worker.ts'
   },
   output: {
     path: path.resolve(__dirname, 'dist/main'),

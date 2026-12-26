@@ -40,7 +40,10 @@ export interface PstProgress {
   file: string;
   index: number;
   total: number;
-  found: number;
+  folder: string; // folder being read
+  checked: number; // entries looked at so far
+  found: number; // calendar items among them
+  skipped: number; // steps abandoned because they stopped responding
 }
 
 export type MenuEvent =

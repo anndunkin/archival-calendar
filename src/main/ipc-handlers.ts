@@ -1,4 +1,4 @@
-import { ipcMain, dialog, BrowserWindow } from 'electron';
+import { app, ipcMain, dialog, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { EventDatabase } from './database';
@@ -151,7 +151,11 @@ export function registerIpcHandlers(
     ) => commitImport(requireDb(), events, strategy, meta)
   );
 
-  registerPstHandlers(getWindow, requireDb, () => holder.path);
+  registerPstHandlers(getWindow, requireDb, () => holder.path, {
+    // import.meta.url is left to resolve at runtime (see webpack.main.config.cjs).
+    worker: new URL('./pst-worker.mjs', import.meta.url),
+    log: path.join(app.getPath('userData'), 'pst-import.log')
+  });
 
   ipcMain.handle(IPC.IMPORT_LOG, () => requireDb().importLog());
 
