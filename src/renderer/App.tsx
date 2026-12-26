@@ -85,9 +85,9 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     void loadSettings();
-    const id = setInterval(() => void refresh(), 1500);
+    // Load once (the main process answers when the database is open); after
+    // that, only actions that change the data call refresh.
     void refresh();
-    return () => clearInterval(id);
   }, [refresh, loadSettings]);
 
   const notify = (title: string, body: string) => setMessage({ title, body });

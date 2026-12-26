@@ -23,6 +23,15 @@ interface DbHolder {
 
 const holder: DbHolder = { db: null, path: null };
 
+// The window loads before the first database is open (the welcome dialog can
+// sit for a while), so its first requests wait instead of failing.
+let markOpened: () => void;
+const opened = new Promise<void>((resolve) => (markOpened = resolve));
+
+export function databaseOpened(): void {
+  markOpened();
+}
+
 export function getCurrentDb(): DbHolder {
   return holder;
 }
@@ -46,15 +55,19 @@ export function registerIpcHandlers(
   documentsDir: () => string
 ): void {
   // --- events ---
-  ipcMain.handle(IPC.EVENTS_LIST, () => requireDb().list());
+  ipcMain.handle(IPC.EVENTS_LIST, async () => {
+    await opened;
+    return requireDb().list();
+  });
   ipcMain.handle(IPC.EVENT_GET, (_e, id: number) => requireDb().get(id));
   ipcMain.handle(IPC.EVENTS_BY_DATE, (_e, isoDate: string) => requireDb().byDate(isoDate));
   ipcMain.handle(IPC.EVENTS_CLEAR, () => requireDb().clearAll());
 
   // --- recurring ---
-  ipcMain.handle(IPC.RECURRING_LIST, () =>
-    requireDb().recurringItems(getSettings().fuzzyRecurring)
-  );
+  ipcMain.handle(IPC.RECURRING_LIST, async () => {
+    await opened;
+    return requireDb().recurringItems(getSettings().fuzzyRecurring);
+  });
   ipcMain.handle(IPC.RECURRING_EXPORT, async (_e, format: 'csv' | 'ics') => {
     const win = getWindow();
     if (!win) return { path: null };
@@ -71,11 +84,14 @@ export function registerIpcHandlers(
   });
 
   // --- database ---
-  ipcMain.handle(IPC.DB_INFO, () => ({
-    path: holder.path,
-    filename: holder.path ? path.basename(holder.path) : null,
-    count: holder.db ? holder.db.count() : 0
-  }));
+  ipcMain.handle(IPC.DB_INFO, async () => {
+    await opened;
+    return {
+      path: holder.path,
+      filename: holder.path ? path.basename(holder.path) : null,
+      count: holder.db ? holder.db.count() : 0
+    };
+  });
 
   ipcMain.handle(IPC.DB_NEW, async () => {
     const win = getWindow();
