@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
+### Added
+- A checklist of the calendars found in the selected PST files, with entry counts and years. Only each file's main **Calendar** is ticked by default (or its only calendar, if there is just one).
+
+### Changed
+- PST import no longer brings in every calendar automatically, such as colleagues' shared calendars.
+
 ## [1.3.1] - 2026-12-26
 
 ### Fixed

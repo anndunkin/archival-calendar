@@ -17,6 +17,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
   const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [throughYear, setThroughYear] = useState(2019);
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
   const started = useRef(false);
 
@@ -32,6 +33,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
       (picked) => {
         if (!picked) return onClose();
         setSummary(picked);
+        setSelected(new Set(picked.calendars.filter((c) => c.own).map((c) => c.key)));
         if (picked.lastDate) {
           setThroughYear(Math.min(Number(picked.lastDate.slice(0, 4)), new Date().getFullYear()));
         }
@@ -47,7 +49,9 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
     await new Promise((resolve) => setTimeout(resolve, 50));
     try {
       setResult(
-        await window.archivalCalendar.commitPst(summary.token, { strategy, timeZone, throughYear })
+        await window.archivalCalendar.commitPst(summary.token, {
+          strategy, timeZone, throughYear, calendars: [...selected]
+        })
       );
     } catch (err) {
       setError(String(err));
@@ -109,6 +113,19 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
     );
   }
 
+  const chosen = summary.calendars.filter((c) => selected.has(c.key));
+  const chosenCount = chosen.reduce((n, c) => n + c.count, 0);
+  const toggle = (key: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const years = (c: { firstDate: string; lastDate: string }) => {
+    const [from, to] = [c.firstDate.slice(0, 4), c.lastDate.slice(0, 4)];
+    return from ? `, ${from === to ? from : `${from} to ${to}`}` : '';
+  };
+
   return (
     <Modal
       title="Import from Outlook PST"
@@ -116,7 +133,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
       footer={
         <>
           <button onClick={cancel} disabled={busy}>Cancel</button>
-          <button className="primary" onClick={run} disabled={busy || summary.appointments === 0}>
+          <button className="primary" onClick={run} disabled={busy || chosenCount === 0}>
             {busy ? 'Importing…' : 'Import'}
           </button>
         </>
@@ -132,6 +149,31 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
           </li>
         ))}
       </ul>
+      {summary.calendars.length > 0 && (
+        <fieldset disabled={busy} style={{ border: 'none', padding: 0, margin: '0 0 12px' }}>
+          <legend>Calendars to import ({chosenCount} entries selected; repeating meetings count once)</legend>
+          <p style={{ display: 'flex', gap: 8 }}>
+            <button type="button" onClick={() => setSelected(new Set(summary.calendars.map((c) => c.key)))}>
+              Select all
+            </button>
+            <button type="button" onClick={() => setSelected(new Set())}>Select none</button>
+          </p>
+          <div className="radio-group">
+            {summary.calendars.map((c) => (
+              <label key={c.key}>
+                <input
+                  type="checkbox"
+                  style={{ width: 'auto', marginRight: 8 }}
+                  checked={selected.has(c.key)}
+                  onChange={() => toggle(c.key)}
+                />
+                {c.name}: {c.count} entries{years(c)}
+                {summary.files.length > 1 ? ` (${c.file})` : ''}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {summary.skippedDeleted > 0 && (
         <p className="muted">{summary.skippedDeleted} items in Deleted Items are left out.</p>
       )}
@@ -149,7 +191,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
           ))}
         </select>
       </label>
-      {summary.series > 0 && (
+      {chosen.some((c) => c.series > 0) && (
         <label className="form-field">
           Repeat meetings with no end date through the year
           <input
