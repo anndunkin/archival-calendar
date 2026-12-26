@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-26
+
+### Added
+- A PST file that holds no calendar entries (including none in Deleted Items) is now listed in **File → Ingested Files…** as *no calendar entries*, with a note if part of it could not be read. Choosing it again, or using **Check files…**, says it was already checked. Files that cannot be opened are still listed as *failed*.
+
+### Changed
+- The log's date column is headed **Date**.
+
 ## [1.5.1] - 2026-12-26
 
 ### Fixed

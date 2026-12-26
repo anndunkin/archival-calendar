@@ -64,7 +64,9 @@ export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX
                       ? `Error: ${c.error}`
                       : !c.previous
                         ? 'No, new'
-                        : `${c.previous.sameContent ? 'YES' : 'Probably (same name)'}, as ${c.previous.filename}, ${when(c.previous.imported_at)}`}
+                        : c.previous.status?.startsWith('no calendar')
+                          ? `Checked ${when(c.previous.imported_at)} as ${c.previous.filename}: ${c.previous.status}`
+                          : `${c.previous.sameContent ? 'YES' : 'Probably (same name)'}, as ${c.previous.filename}, ${when(c.previous.imported_at)}`}
                   </td>
                 </tr>
               ))}
@@ -76,7 +78,7 @@ export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX
         <table className="log-table">
           <thead>
             <tr>
-              {['File', 'Size', 'Imported', 'Entries', 'New', 'Duplicates', 'From Deleted Items', 'Status'].map((h) => (
+              {['File', 'Size', 'Date', 'Entries', 'New', 'Duplicates', 'From Deleted Items', 'Status'].map((h) => (
                 <th key={h}>{h}</th>
               ))}
             </tr>

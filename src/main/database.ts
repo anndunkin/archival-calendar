@@ -178,7 +178,7 @@ export class EventDatabase {
   clearAll(): number {
     const n = this.count();
     this.db.prepare('DELETE FROM events').run();
-    this.db.prepare("UPDATE import_log SET status = 'events cleared'").run();
+    this.db.prepare("UPDATE import_log SET status = 'events cleared' WHERE COALESCE(status, '') NOT LIKE 'no calendar%'").run();
     return n;
   }
 
@@ -206,11 +206,11 @@ export class EventDatabase {
     const find = (where: string, value: string) =>
       this.db
         .prepare(
-          `SELECT filename, imported_at FROM import_log
+          `SELECT filename, imported_at, status FROM import_log
            WHERE ${where} AND COALESCE(status, '') NOT IN ('failed', 'events cleared')
            ORDER BY imported_at DESC, id DESC LIMIT 1`
         )
-        .get(value) as { filename: string; imported_at: string } | undefined;
+        .get(value) as Omit<PreviousIngest, 'sameContent'> | undefined;
     const same = find('sha256 = ?', sha256);
     if (same) return { ...same, sameContent: true };
     const named = find('sha256 IS NULL AND filename = ?', filename);

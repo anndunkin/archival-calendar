@@ -13,6 +13,19 @@ export interface PstFileRead extends PstReadResult {
   previous?: PreviousIngest | null;
 }
 
+/**
+ * The log record for a file that opened but holds no calendar entries, so it
+ * is not tried again. Null when it holds any, including deleted ones.
+ */
+export function noCalendarStatus(read: PstReadResult): string | null {
+  if (read.items.length || read.deletedItems.length) return null;
+  const unread = [...read.unreadableFolders];
+  if (read.failed) unread.push(`${read.failed} ${read.failed === 1 ? 'entry' : 'entries'}`);
+  return unread.length
+    ? `no calendar entries (partly unreadable: ${unread.join(', ')})`
+    : 'no calendar entries';
+}
+
 const calendarKey = (fileIndex: number, id: string) => `${fileIndex}:${id}`;
 
 function dateRange(items: PstFileRead['items']): { firstDate: string; lastDate: string } {
@@ -55,6 +68,7 @@ export function summarizePst(token: number, files: PstFileRead[]): PstSummary {
       appointments: f.items.length,
       series: f.items.filter((i) => i.recurrence).length,
       error: f.error,
+      noCalendar: f.error ? undefined : noCalendarStatus(f) ?? undefined,
       previous: f.previous
     })),
     appointments: all.length,

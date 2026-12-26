@@ -120,6 +120,10 @@ first-run users have data to explore; they are never re-seeded after that.
     open database; files are recognised by SHA-256, so renamed copies are caught.
     Imports made before 1.5.0 are matched by name only. Clearing all events marks
     the earlier rows *events cleared*.
+  - **No calendar:** a PST with no calendar entries (Deleted Items included) is
+    added to the log as *no calendar entries*, noting anything unreadable, so
+    you know not to try it again. Files checked before 1.5.2 are not listed
+    until you choose them once more.
   - Limits: attachments are not imported, and folders or items that cannot be
     read are reported. Both ANSI (pre-2003) and Unicode files are accepted;
     calendar entries have been tested with Unicode files only.
