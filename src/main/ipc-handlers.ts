@@ -3,10 +3,11 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { EventDatabase } from './database';
 import { IPC } from '../shared/ipc';
-import { NewEvent, DuplicateStrategy, ImportFormat, FieldMapping } from '../shared/types';
+import { NewEvent, DuplicateStrategy, ImportFormat, FieldMapping, FileFacts } from '../shared/types';
 import { detectFormat, parseByFormat, applyMapping } from '../shared/import';
 import { commitImport } from './import-service';
 import { registerPstHandlers } from './pst-import';
+import { hashFile } from './file-hash';
 import {
   exportEventsCsv,
   exportEventsIcs,
@@ -35,6 +36,9 @@ const IMPORT_FILTERS: Record<Exclude<ImportFormat, 'pst'>, Electron.FileFilter[]
   csv: [{ name: 'CSV', extensions: ['csv'] }],
   ics: [{ name: 'iCalendar', extensions: ['ics', 'ical', 'ifb'] }]
 };
+
+// The CSV/ICS file last chosen, so its ingest record can identify it.
+let pickedFile: ({ filename: string } & FileFacts) | null = null;
 
 export function registerIpcHandlers(
   getWindow: () => BrowserWindow | null,
@@ -125,6 +129,12 @@ export function registerIpcHandlers(
     });
     if (result.canceled || !result.filePaths[0]) return null;
     const filePath = result.filePaths[0];
+    pickedFile = {
+      filename: path.basename(filePath),
+      path: filePath,
+      size: fs.statSync(filePath).size,
+      sha256: await hashFile(filePath)
+    };
     const detected = format ?? detectFormat(filePath);
     const parsed = parseByFormat(detected, fs.readFileSync(filePath, 'utf-8'));
     return {
@@ -148,7 +158,11 @@ export function registerIpcHandlers(
       events: NewEvent[],
       strategy: DuplicateStrategy,
       meta: { filename: string; format: ImportFormat }
-    ) => commitImport(requireDb(), events, strategy, meta)
+    ) =>
+      commitImport(requireDb(), events, strategy, {
+        ...(pickedFile?.filename === meta.filename ? pickedFile : {}),
+        ...meta
+      })
   );
 
   registerPstHandlers(getWindow, requireDb, () => holder.path, {

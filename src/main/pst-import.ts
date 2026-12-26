@@ -3,9 +3,10 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { EventDatabase } from './database';
 import { runPstRead, PstCancelled } from './pst-runner';
-import { commitPst, summarizePst, PstFileRead } from './pst-commit';
+import { commitPst, reviewDeleted, summarizePst, PstFileRead } from './pst-commit';
+import { hashFile } from './file-hash';
 import { IPC } from '../shared/ipc';
-import { PstCommitOptions } from '../shared/types';
+import { PstCommitOptions, FileCheck, FileFacts, PreviousIngest } from '../shared/types';
 
 export function registerPstHandlers(
   getWindow: () => BrowserWindow | null,
@@ -44,8 +45,18 @@ export function registerPstHandlers(
       const send = (folder: string, checked: number, found: number, skipped: number) =>
         win.webContents.send(IPC.PST_PROGRESS, { ...progress, folder, checked, found, skipped });
       send('', 0, 0, 0);
+      let facts: FileFacts = { path: filePath };
+      let previous: PreviousIngest | null = null;
       try {
-        log(`reading ${name} (${fs.statSync(filePath).size} bytes)`);
+        const size = fs.statSync(filePath).size;
+        log(`reading ${name} (${size} bytes)`);
+        const sha256 = await hashFile(filePath, signal, (done) => {
+          if (Date.now() - sentAt < 250) return;
+          sentAt = Date.now();
+          send(`checking the file (${Math.floor((100 * done) / (size || 1))}%)`, 0, 0, 0);
+        });
+        facts = { path: filePath, size, sha256 };
+        previous = requireDb().findImport(name, sha256);
         const read = await runPstRead({
           workerPath: paths.worker,
           filePath,
@@ -57,22 +68,54 @@ export function registerPstHandlers(
           },
           onStall: (step) => log(`no response: folder "${step.folder}" item ${step.item}; skipping`)
         });
-        log(`finished ${name}: ${read.items.length} calendar items, ${read.failed} unreadable`);
-        files.push({ name, ...read });
+        log(`finished ${name}: ${read.items.length} calendar items, ${read.deletedItems.length} deleted, ${read.failed} unreadable`);
+        files.push({ name, facts, previous, ...read });
       } catch (err) {
-        if (err instanceof PstCancelled) {
+        if (err instanceof PstCancelled || signal.aborted) {
           log(`cancelled ${name}`);
           return null;
         }
         const message = err instanceof Error ? err.message : String(err);
         log(`failed ${name}: ${message}`);
+        requireDb().logImport({
+          ...facts, filename: name, format: 'pst', records_imported: 0, status: 'failed',
+          imported_at: new Date().toISOString()
+        });
         files.push({
-          name, items: [], calendars: [], skippedDeleted: 0, failed: 0, unreadableFolders: [], error: message
+          name, items: [], calendars: [], deletedItems: [], failed: 0, unreadableFolders: [], error: message
         });
       }
     }
     pending = { token: nextToken++, files };
     return summarizePst(pending.token, files);
+  });
+
+  ipcMain.handle(IPC.PST_REVIEW, (_e, token: number, options: PstCommitOptions) => {
+    if (!pending || pending.token !== token) throw new Error('Choose the PST files again.');
+    return reviewDeleted(requireDb(), pending.files, options);
+  });
+
+  ipcMain.handle(IPC.INGEST_CHECK, async (): Promise<FileCheck[] | null> => {
+    const win = getWindow();
+    if (!win) return null;
+    const picked = await dialog.showOpenDialog(win, {
+      title: 'Check whether files were already ingested',
+      filters: [{ name: 'Calendar files', extensions: ['pst', 'ost', 'csv', 'ics'] }],
+      properties: ['openFile', 'multiSelections']
+    });
+    if (picked.canceled) return null;
+    const out: FileCheck[] = [];
+    for (const filePath of picked.filePaths) {
+      const name = path.basename(filePath);
+      try {
+        const size = fs.statSync(filePath).size;
+        const sha256 = await hashFile(filePath);
+        out.push({ name, size, previous: requireDb().findImport(name, sha256) });
+      } catch (err) {
+        out.push({ name, size: 0, previous: null, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    return out;
   });
 
   ipcMain.handle(IPC.PST_COMMIT, (_e, token: number, options: PstCommitOptions) => {

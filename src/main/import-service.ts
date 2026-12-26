@@ -4,7 +4,8 @@ import {
   NewEvent,
   DuplicateStrategy,
   ImportSummary,
-  ImportFormat
+  ImportFormat,
+  FileFacts
 } from '../shared/types';
 import { missingDetails, dupKey } from '../shared/import/duplicates';
 
@@ -17,7 +18,10 @@ export function commitImport(
   db: EventDatabase,
   events: NewEvent[],
   strategy: DuplicateStrategy,
-  meta: { filename: string; format: ImportFormat }
+  meta: { filename: string; format: ImportFormat } & FileFacts & {
+    from_deleted?: number;
+    status?: string;
+  }
 ): ImportSummary {
   const summary: ImportSummary = {
     imported: 0,
@@ -68,9 +72,11 @@ export function commitImport(
   });
 
   db.logImport({
-    filename: meta.filename,
-    format: meta.format,
+    ...meta,
     records_imported: summary.imported,
+    total: summary.total,
+    duplicates: summary.merged + summary.skipped,
+    status: meta.status ?? 'complete',
     imported_at: new Date().toISOString()
   });
 

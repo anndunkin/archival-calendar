@@ -15,7 +15,7 @@ export interface PstFolderInfo {
 export interface PstReadResult {
   items: PstItem[];
   calendars: PstFolderInfo[]; // folders that held at least one item
-  skippedDeleted: number; // calendar items left in Deleted Items
+  deletedItems: PstItem[]; // calendar items found in Deleted Items, for review
   failed: number;
   unreadableFolders: string[];
 }
@@ -105,19 +105,20 @@ export async function readPst(
   skip: ReadonlySet<string> = new Set()
 ): Promise<PstReadResult> {
   const sourceFile = path.basename(filePath);
-  const result: PstReadResult = { items: [], calendars: [], skippedDeleted: 0, failed: 0, unreadableFolders: [] };
+  const result: PstReadResult = { items: [], calendars: [], deletedItems: [], failed: 0, unreadableFolders: [] };
   const pst = new PSTFile(filePath);
   let visited = 0;
 
   const walk = (folder: PSTFolder, deleted: boolean, id: string, parent: string): void => {
     const name = text(() => folder.displayName) || '(top)';
     const step = (key: string, item: number) =>
-      onStep?.({ key, folder: name, item, checked: visited, found: result.items.length });
+      onStep?.({ key, folder: name, item, checked: visited, found: result.items.length + result.deletedItems.length });
     step(`${id}#open`, 0);
     const inDeleted = deleted || /^(deleted items|trash)$/i.test(text(() => folder.displayName));
     const kind = text(() => folder.containerClass);
     // Skip mail, contact, task folders. Very old files may leave the class blank.
-    if ((!kind || kind.startsWith('IPF.Appointment')) && safe(() => folder.contentCount, 0) > 0) {
+    // Deleted Items is usually a mail folder but can hold deleted appointments.
+    if ((inDeleted || !kind || kind.startsWith('IPF.Appointment')) && safe(() => folder.contentCount, 0) > 0) {
       const total = folder.contentCount;
       for (let i = 0; i < total; i++) {
         const key = `${id}#${i}`;
@@ -141,16 +142,17 @@ export async function readPst(
         }
         if (!child) break;
         if (!text(() => child.messageClass).startsWith('IPM.Appointment')) continue;
-        if (inDeleted) result.skippedDeleted++;
-        else {
-          // Custom form classes (IPM.Appointment.X) arrive as plain messages.
-          const Appointment = appointmentClass();
-          if (!(child instanceof Appointment)) Object.setPrototypeOf(child, Appointment.prototype);
-          if (result.calendars[result.calendars.length - 1]?.id !== id) {
-            result.calendars.push({ id, name, parent });
-          }
-          result.items.push(toPstItem(child as PSTAppointment, sourceFile, id));
+        // Custom form classes (IPM.Appointment.X) arrive as plain messages.
+        const Appointment = appointmentClass();
+        if (!(child instanceof Appointment)) Object.setPrototypeOf(child, Appointment.prototype);
+        if (inDeleted) {
+          result.deletedItems.push(toPstItem(child as PSTAppointment, sourceFile, id));
+          continue;
         }
+        if (result.calendars[result.calendars.length - 1]?.id !== id) {
+          result.calendars.push({ id, name, parent });
+        }
+        result.items.push(toPstItem(child as PSTAppointment, sourceFile, id));
       }
     }
     let children: PSTFolder[] = [];

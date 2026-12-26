@@ -22,6 +22,7 @@ export function buildMenu(win: BrowserWindow): Menu {
             { label: 'Outlook PST (calendar)…', click: () => send(win, 'import-pst') }
           ]
         },
+        { label: 'Ingested Files…', click: () => send(win, 'ingest-log') },
         {
           label: 'Export Archive',
           submenu: [

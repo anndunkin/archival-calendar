@@ -3,6 +3,7 @@ import {
   CalendarEvent,
   NewEvent,
   ImportLogEntry,
+  PreviousIngest,
   RecurringItem,
   emptyEvent
 } from '../shared/types';
@@ -33,7 +34,14 @@ CREATE TABLE IF NOT EXISTS import_log (
   filename TEXT,
   format TEXT,
   records_imported INTEGER,
-  imported_at TEXT
+  imported_at TEXT,
+  path TEXT,
+  size INTEGER,
+  sha256 TEXT,
+  total INTEGER,
+  duplicates INTEGER,
+  from_deleted INTEGER,
+  status TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_start ON events(start_date);
@@ -58,6 +66,12 @@ const ADDED_COLUMNS: { name: string; ddl: string }[] = [
   { name: 'optional_attendees', ddl: "optional_attendees TEXT DEFAULT ''" }
 ];
 
+const LOG_COLUMNS: [keyof Omit<ImportLogEntry, 'id'>, string][] = [
+  ['filename', 'TEXT'], ['format', 'TEXT'], ['records_imported', 'INTEGER'], ['imported_at', 'TEXT'],
+  ['path', 'TEXT'], ['size', 'INTEGER'], ['sha256', 'TEXT'], ['total', 'INTEGER'],
+  ['duplicates', 'INTEGER'], ['from_deleted', 'INTEGER'], ['status', 'TEXT']
+];
+
 export class EventDatabase {
   private db: Database.Database;
 
@@ -77,6 +91,12 @@ export class EventDatabase {
       if (!existing.has(col.name)) {
         this.db.exec(`ALTER TABLE events ADD COLUMN ${col.ddl}`);
       }
+    }
+    const logged = new Set(
+      (this.db.prepare('PRAGMA table_info(import_log)').all() as { name: string }[]).map((c) => c.name)
+    );
+    for (const [name, type] of LOG_COLUMNS) {
+      if (!logged.has(name)) this.db.exec(`ALTER TABLE import_log ADD COLUMN ${name} ${type}`);
     }
   }
 
@@ -158,6 +178,7 @@ export class EventDatabase {
   clearAll(): number {
     const n = this.count();
     this.db.prepare('DELETE FROM events').run();
+    this.db.prepare("UPDATE import_log SET status = 'events cleared'").run();
     return n;
   }
 
@@ -171,9 +192,29 @@ export class EventDatabase {
   }
 
   logImport(entry: Omit<ImportLogEntry, 'id'>): void {
+    const names = LOG_COLUMNS.map(([name]) => name);
     this.db
-      .prepare('INSERT INTO import_log (filename, format, records_imported, imported_at) VALUES (?, ?, ?, ?)')
-      .run(entry.filename, entry.format, entry.records_imported, entry.imported_at);
+      .prepare(`INSERT INTO import_log (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`)
+      .run(...names.map((name) => entry[name] ?? null));
+  }
+
+  /**
+   * The latest successful ingest of this file: by content, or by name for
+   * records made before content was recorded.
+   */
+  findImport(filename: string, sha256: string): PreviousIngest | null {
+    const find = (where: string, value: string) =>
+      this.db
+        .prepare(
+          `SELECT filename, imported_at FROM import_log
+           WHERE ${where} AND COALESCE(status, '') NOT IN ('failed', 'events cleared')
+           ORDER BY imported_at DESC, id DESC LIMIT 1`
+        )
+        .get(value) as { filename: string; imported_at: string } | undefined;
+    const same = find('sha256 = ?', sha256);
+    if (same) return { ...same, sameContent: true };
+    const named = find('sha256 IS NULL AND filename = ?', filename);
+    return named ? { ...named, sameContent: false } : null;
   }
 
   importLog(): ImportLogEntry[] {

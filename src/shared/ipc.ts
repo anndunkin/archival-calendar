@@ -18,6 +18,8 @@ export const IPC = {
   IMPORT_COMMIT: 'import:commit',
   IMPORT_LOG: 'import:log',
   PST_PICK: 'pst:pick',
+  PST_REVIEW: 'pst:review',
+  INGEST_CHECK: 'import:check',
   PST_COMMIT: 'pst:commit',
   PST_CANCEL: 'pst:cancel',
   PST_PROGRESS: 'pst:progress',
@@ -58,6 +60,7 @@ export type MenuEvent =
   | 'import-csv'
   | 'import-ics'
   | 'import-pst'
+  | 'ingest-log'
   | 'export-all-csv'
   | 'export-all-ics'
   | 'new-db'

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
+### Added
+- **Review Deleted Entries**: PST import can check Deleted Items and list only the entries that are not already in your calendar or in the calendars chosen for the import (matched on title and date). Tick the ones to keep; nothing is saved until you choose **Import**. Repeating series, cancellation notices and possibly rescheduled entries start unticked. Saved entries show their source as `<file> (Deleted Items)`.
+- **File > Ingested Files**: a log of each imported file with size, date, entries, new, duplicates, entries from Deleted Items and status, plus **Check files…** to see whether a file was already ingested. PST, CSV and ICS files are recognised by content, even if renamed.
+- The PST import screen says when a chosen file was already ingested.
+
+### Fixed
+- The About box showed version 1.0.0.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

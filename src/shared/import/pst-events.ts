@@ -26,11 +26,18 @@ export interface PstBuildOptions {
 
 const MINUTE = 60000;
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
 export function zoneOffset(timeZone: string): (utcMs: number) => number {
-  const fmt = new Intl.DateTimeFormat('en-US', {
-    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit',
-    day: '2-digit', hour: '2-digit', minute: '2-digit'
-  });
+  // Creating a formatter is slow and deleted entries are converted one by one.
+  let fmt = formatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+    formatters.set(timeZone, fmt);
+  }
   return (utcMs) => {
     const p: Record<string, number> = {};
     for (const part of fmt.formatToParts(utcMs)) p[part.type] = Number(part.value);

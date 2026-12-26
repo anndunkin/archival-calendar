@@ -101,6 +101,32 @@ jobs:
           if (Test-Path $appExe.FullName) { throw 'Application executable remains after uninstall' }
           Write-Host 'PASS: installer install, application launch, and uninstall'
 
+      - name: Smoke test upgrade from the previous release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $old = Join-Path $env:RUNNER_TEMP 'previous-setup.exe'
+          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.4.0/Archival.Calendar.Setup.1.4.0.exe' -OutFile $old
+          $new = Get-ChildItem 'release' -Filter '*Setup*.exe' | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP 'ArchivalCalendarUpgrade'
+          foreach ($setup in @($old, $new.FullName)) {
+            $p = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$dir") -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Install of $setup failed with exit code $($p.ExitCode)" }
+          }
+          $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          $version = (Get-Item $exe.FullName).VersionInfo.ProductVersion
+          $expected = (Get-Content package.json | ConvertFrom-Json).version
+          if (-not $version.StartsWith($expected)) { throw "Upgrade left version $version, expected $expected" }
+          $app = Start-Process -FilePath $exe.FullName -ArgumentList @('--no-sandbox', '--disable-gpu') -PassThru
+          Start-Sleep -Seconds 8
+          $app.Refresh()
+          if ($app.HasExited -and $app.ExitCode -ne 0) { throw "Upgraded app exited with code $($app.ExitCode)" }
+          if (-not $app.HasExited -and $app.MainWindowTitle -notmatch 'Archival Calendar') { throw "Unexpected window: '$($app.MainWindowTitle)'" }
+          if (-not $app.HasExited) { & taskkill.exe /PID $app.Id /T /F | Out-Null; Start-Sleep -Seconds 5 }
+          $u = Get-ChildItem $dir -Filter 'Uninstall*.exe' -File | Select-Object -First 1
+          Start-Process -FilePath $u.FullName -ArgumentList '/S' -Wait
+          Write-Host "PASS: upgraded 1.4.0 to $version and launched"
+
       # ── 8. Extract version from tag (strips leading 'v') ─────────────────────
       - name: Extract version
         if: startsWith(github.ref, 'refs/tags/v')

@@ -9,6 +9,8 @@ import {
   ParsedImport,
   FieldMapping,
   ImportLogEntry,
+  DeletedCandidate,
+  FileCheck,
   NewEvent,
   RecurringItem,
   PstSummary,
@@ -65,6 +67,9 @@ const api = {
   pickPst: (): Promise<PstSummary | null> => ipcRenderer.invoke(IPC.PST_PICK),
   commitPst: (token: number, options: PstCommitOptions): Promise<PstResult> =>
     ipcRenderer.invoke(IPC.PST_COMMIT, token, options),
+  reviewPst: (token: number, options: PstCommitOptions): Promise<DeletedCandidate[]> =>
+    ipcRenderer.invoke(IPC.PST_REVIEW, token, options),
+  checkIngested: (): Promise<FileCheck[] | null> => ipcRenderer.invoke(IPC.INGEST_CHECK),
   cancelPst: (): Promise<void> => ipcRenderer.invoke(IPC.PST_CANCEL),
   onPstProgress: (handler: (progress: PstProgress) => void): (() => void) => {
     const listener = (_e: unknown, progress: PstProgress) => handler(progress);
