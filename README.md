@@ -9,7 +9,7 @@ can export them to a single file for whatever reminder tool you use.
 
 Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
 
-**Current release: v1.3.0**
+**Current release: v1.3.1**
 
 ## Features
 
@@ -104,6 +104,8 @@ first-run users have data to explore; they are never re-seeded after that.
   - Times are shown in the time zone you choose. All-day entries keep their date.
   - **Merge missing details** fills blank fields on a matching entry and never
     overwrites. A backup (`archive.db.before-pst-<timestamp>`) is made first.
+  - Reading can be cancelled. An unresponsive entry is skipped after 60 seconds,
+    and progress is logged to `%APPDATA%\Archival Calendar\pst-import.log`.
   - Limits: attachments are not imported, and folders or items that cannot be
     read are reported. Both ANSI (pre-2003) and Unicode files are accepted;
     calendar entries have been tested with Unicode files only.

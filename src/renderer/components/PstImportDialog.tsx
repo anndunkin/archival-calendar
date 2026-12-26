@@ -86,14 +86,25 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
   }
 
   if (!summary) {
-    // No close button action while reading: the file is still being processed.
     return (
-      <Modal title="Reading PST" onClose={() => undefined}>
-        <p>
-          {progress
-            ? `${progress.file} (${progress.index} of ${progress.total}): ${progress.found} calendar items found`
-            : 'Choose one or more PST files.'}
-        </p>
+      <Modal title="Reading PST" onClose={cancel} footer={<button onClick={cancel}>Cancel</button>}>
+        {progress ? (
+          <>
+            <p>
+              {progress.file} ({progress.index} of {progress.total}): {progress.found} calendar items
+              found
+            </p>
+            <p className="muted">
+              {progress.checked} entries checked
+              {progress.folder ? ` · folder: ${progress.folder}` : ''}
+            </p>
+            {progress.skipped > 0 && (
+              <p className="muted">{progress.skipped} unresponsive item(s) skipped.</p>
+            )}
+          </>
+        ) : (
+          <p>Choose one or more PST files.</p>
+        )}
       </Modal>
     );
   }

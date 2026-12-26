@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-26
+
+### Fixed
+- PST import appeared to freeze on calendars with large meetings: the attendee list was reloaded from disk once per attendee. A 279 MB file that had read about 200 items after three minutes now reads all 2,192 in under 10 seconds.
+
+### Added
+- A Cancel button while a PST is being read, with live folder and entry counts.
+- An entry that stops responding for 60 seconds is skipped and counted as unreadable.
+- A `pst-import.log` in the app data folder (file names, folder names and positions; no calendar content).
+
+### Changed
+- PST files are read on a background thread, and small disk reads are cached.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added
