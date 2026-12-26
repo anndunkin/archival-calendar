@@ -1,3 +1,4 @@
+import { refreshLogWindow, withLogWindow } from './log-window';
 import { app, ipcMain, dialog, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -61,7 +62,11 @@ export function registerIpcHandlers(
   });
   ipcMain.handle(IPC.EVENT_GET, (_e, id: number) => requireDb().get(id));
   ipcMain.handle(IPC.EVENTS_BY_DATE, (_e, isoDate: string) => requireDb().byDate(isoDate));
-  ipcMain.handle(IPC.EVENTS_CLEAR, () => requireDb().clearAll());
+  ipcMain.handle(IPC.EVENTS_CLEAR, () => {
+    const removed = requireDb().clearAll();
+    refreshLogWindow();
+    return removed;
+  });
 
   // --- recurring ---
   ipcMain.handle(IPC.RECURRING_LIST, async () => {
@@ -138,11 +143,11 @@ export function registerIpcHandlers(
   ipcMain.handle(IPC.IMPORT_PICK, async (_e, format: Exclude<ImportFormat, 'pst'>) => {
     const win = getWindow();
     if (!win) return null;
-    const result = await dialog.showOpenDialog(win, {
+    const result = await withLogWindow(win, () => dialog.showOpenDialog(win, {
       title: `Import ${format.toUpperCase()}`,
       filters: IMPORT_FILTERS[format],
       properties: ['openFile']
-    });
+    }));
     if (result.canceled || !result.filePaths[0]) return null;
     const filePath = result.filePaths[0];
     pickedFile = {
@@ -174,11 +179,14 @@ export function registerIpcHandlers(
       events: NewEvent[],
       strategy: DuplicateStrategy,
       meta: { filename: string; format: ImportFormat }
-    ) =>
-      commitImport(requireDb(), events, strategy, {
+    ) => {
+      const summary = commitImport(requireDb(), events, strategy, {
         ...(pickedFile?.filename === meta.filename ? pickedFile : {}),
         ...meta
-      })
+      });
+      refreshLogWindow();
+      return summary;
+    }
   );
 
   registerPstHandlers(getWindow, requireDb, () => holder.path, {

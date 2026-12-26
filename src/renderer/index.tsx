@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { IngestLogDialog } from './components/IngestLogDialog';
 import './styles/app.css';
 
 // ── Diagnostic error surface ───────────────────────────────────────────
@@ -54,7 +55,13 @@ try {
         '<div id="root"></div> or the script ran before the DOM was parsed.'
     );
   }
-  createRoot(container).render(<App />);
+  // The ingested-files list opens in its own window, using the same page.
+  const listOnly = window.location.hash === '#ingest-log';
+  if (listOnly) {
+    document.title = 'Ingested Files';
+    document.body.classList.add('log-window');
+  }
+  createRoot(container).render(listOnly ? <IngestLogDialog onClose={() => window.close()} /> : <App />);
 } catch (err) {
   const e = err as Error;
   renderFatalError('Startup error (caught in index.tsx)', `${e.message}\n\n${e.stack ?? ''}`);

@@ -22,7 +22,6 @@ import { PstImportDialog } from './components/PstImportDialog';
 import { FieldMapper } from './components/FieldMapper';
 import { SettingsDialog } from './components/SettingsDialog';
 import { Modal } from './components/Modal';
-import { IngestLogDialog } from './components/IngestLogDialog';
 import pkg from '../../package.json';
 import {
   MONTH_NAMES,
@@ -60,7 +59,6 @@ export function App(): React.JSX.Element {
   const [showMapper, setShowMapper] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showPst, setShowPst] = useState(false);
-  const [showLog, setShowLog] = useState(false);
   const [message, setMessage] = useState<{ title: string; body: string } | null>(null);
   const [seeding, setSeeding] = useState<{ total: number } | null>(null);
 
@@ -193,9 +191,6 @@ export function App(): React.JSX.Element {
           break;
         case 'import-pst':
           setShowPst(true);
-          break;
-        case 'ingest-log':
-          setShowLog(true);
           break;
         case 'export-all-csv':
           await handleExportAll('csv');
@@ -493,8 +488,6 @@ export function App(): React.JSX.Element {
           }}
         />
       )}
-
-      {showLog && <IngestLogDialog onClose={() => setShowLog(false)} />}
 
       {showSettings && settings && (
         <SettingsDialog

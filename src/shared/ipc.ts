@@ -60,7 +60,6 @@ export type MenuEvent =
   | 'import-csv'
   | 'import-ics'
   | 'import-pst'
-  | 'ingest-log'
   | 'export-all-csv'
   | 'export-all-ics'
   | 'new-db'

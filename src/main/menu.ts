@@ -1,5 +1,6 @@
 import { app, Menu, BrowserWindow, MenuItemConstructorOptions } from 'electron';
 import { IPC, MenuEvent } from '../shared/ipc';
+import { openLogWindow } from './log-window';
 
 function send(win: BrowserWindow, event: MenuEvent): void {
   win.webContents.send(IPC.MENU_EVENT, event);
@@ -22,7 +23,7 @@ export function buildMenu(win: BrowserWindow): Menu {
             { label: 'Outlook PST (calendar)…', click: () => send(win, 'import-pst') }
           ]
         },
-        { label: 'Ingested Files…', click: () => send(win, 'ingest-log') },
+        { label: 'Ingested Files…', click: () => openLogWindow(win) },
         {
           label: 'Export Archive',
           submenu: [
