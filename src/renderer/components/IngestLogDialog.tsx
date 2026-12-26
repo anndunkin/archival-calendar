@@ -17,6 +17,9 @@ export function fmtSize(bytes: number | null | undefined): string {
 const when = (iso: string) => new Date(iso).toLocaleString();
 const num = (n: number | null | undefined) => (n === null || n === undefined ? '?' : n.toLocaleString());
 
+// A to Z, ignoring case, with 2 before 10.
+const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
 export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
   const [log, setLog] = useState<ImportLogEntry[] | null>(null);
   const [checks, setChecks] = useState<FileCheck[]>([]);
@@ -24,13 +27,18 @@ export function IngestLogDialog({ onClose }: { onClose: () => void }): React.JSX
   const [error, setError] = useState('');
 
   useEffect(() => {
-    window.archivalCalendar.importLog().then(setLog, (err) => setError(String(err)));
+    window.archivalCalendar.importLog().then(
+      // The same name more than once: newest first.
+      (rows) => setLog([...rows].sort((a, b) => byName(a.filename, b.filename) || b.imported_at.localeCompare(a.imported_at))),
+      (err) => setError(String(err))
+    );
   }, []);
 
   const check = async () => {
     setBusy(true);
     try {
-      setChecks((await window.archivalCalendar.checkIngested()) ?? []);
+      const found = (await window.archivalCalendar.checkIngested()) ?? [];
+      setChecks([...found].sort((a, b) => byName(a.name, b.name)));
     } catch (err) {
       setError(String(err));
     }
