@@ -10,6 +10,15 @@ files:
   - dist/**/*
   - package.json
   - data/sample-events.json
+  # Never ship a local build: better-sqlite3 prefers build/Release over the
+  # published binaries in prebuilds/ when both exist.
+  - "!node_modules/better-sqlite3/{build,deps,src}"
+
+# better-sqlite3 13 ships a Node-API binary that works in Node and Electron.
+npmRebuild: false
+
+asarUnpack:
+  - node_modules/better-sqlite3/prebuilds/*.node
 
 extraResources:
   - from: data
@@ -18,6 +27,9 @@ extraResources:
       - "**/*"
 
 win:
+  # Named explicitly because ${platform} means the build host, not the target.
+  files:
+    - "!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)"
   target:
     - nsis
     - zip

@@ -133,7 +133,7 @@ first-run users have data to explore; they are never re-seeded after that.
 
 ## Development
 
-Use Node.js 22.22.2 or later and npm for development and release builds. The Windows release workflow rebuilds the native SQLite module for Electron.
+Use Node.js 22.22.2 or later and npm for development and release builds.
 
 ```bash
 npm install          # install dependencies
@@ -147,7 +147,7 @@ npm run dist         # build and package Windows installers
 
 ## Dependency modernization (v1.2.1)
 
-The application now runs on Electron 43.4.0, electron-builder 26.15.3, React
+The application now runs on Electron 45.8.2 (since v1.5.6), electron-builder 26.15.3, React
 19.2.8, Jest 30.4.x, webpack 5.109.2, and current testing, loader, and type
 packages. The React update includes the React 19 type migration described in
 the [official React 19 upgrade guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
@@ -157,8 +157,8 @@ package uses ESM, while build and Jest configurations retain explicit `.cjs`
 extensions; the Electron main process and preload bundle emit as `.mjs`. This
 matches [Electron's ESM documentation](https://www.electronjs.org/docs/latest/tutorial/esm).
 
-`better-sqlite3` remains on the validated 12.x line (12.11.1); the Windows
-release workflow uses Node.js 22. TypeScript is on
+`better-sqlite3` is on 13.x (since v1.5.6), and the Windows release workflow uses
+Node.js 22. TypeScript is on
 the current compatible 6.x line because `ts-jest` 29.4.12 does not yet declare
 support for TypeScript 7. The dependency update was validated with the complete
 Jest suite, typecheck, production webpack builds, the renderer development
@@ -206,9 +206,8 @@ archival-calendar/
   all privileged operations go through a typed `contextBridge` API defined in
   `src/main/preload.ts`.
 - `better-sqlite3` is a **native module**. It is kept external from the webpack
-  bundle and rebuilt for Electron by `electron-builder` during packaging. In CI,
-  the test runner builds its own binding for the host Node version (see
-  `.github/workflows/release.yml`).
+  bundle. Version 13 ships one Windows binary that works in both Node.js and
+  Electron, so nothing is recompiled for tests or packaging.
 - Windows installers (NSIS `.exe` + portable `.zip`) are built on
   `windows-latest` in GitHub Actions and published automatically when a `v*` tag
   is pushed.
