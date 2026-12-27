@@ -33,28 +33,32 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      # ── 4. Build better-sqlite3 native binding for tests ─────────────────────
-      # Dependencies are installed with --ignore-scripts, so the native module
-      # is not compiled on install. The Jest test runner needs a binding built
-      # for the host Node version; electron-builder rebuilds its own copy for
-      # Electron during packaging (step 7).
-      - name: Build better-sqlite3 for test runner
-        run: npx node-gyp rebuild --directory node_modules/better-sqlite3
-
-      # ── 5. Run full test suite ───────────────────────────────────────────────
+      # ── 4. Run full test suite ───────────────────────────────────────────────
       - name: Run tests
         run: npm test
 
-      # ── 6. Webpack production build (main + renderer) ────────────────────────
+      # ── 5. Webpack production build (main + renderer) ────────────────────────
       - name: Build (webpack)
         run: npm run build
 
-      # ── 7. Package with electron-builder (nsis + zip) ────────────────────────
+      # ── 6. Package with electron-builder (nsis + zip) ────────────────────────
       - name: Package Windows installers
         run: npx electron-builder --win --x64 --config electron-builder.yml --publish never
         env:
           # Disable code signing — artifacts are signed separately.
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Verify packaged SQLite binding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'node_modules/better-sqlite3/prebuilds/win32-x64.node'
+          $bindings = @(Get-ChildItem 'release/win-unpacked/resources/app.asar.unpacked' -Recurse -Filter '*.node')
+          if ($bindings.Count -ne 1) { throw "Expected one packaged native binding, found $($bindings.Count)" }
+          $expected = (Get-FileHash $source -Algorithm SHA256).Hash
+          $actual = (Get-FileHash $bindings[0].FullName -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'Packaged SQLite binding differs from the published package' }
+          Write-Host "PASS: packaged SQLite binding matches better-sqlite3 ($actual)"
 
       - name: Smoke test installer install, launch, and uninstall
         shell: pwsh
@@ -101,40 +105,68 @@ jobs:
           if (Test-Path $appExe.FullName) { throw 'Application executable remains after uninstall' }
           Write-Host 'PASS: installer install, application launch, and uninstall'
 
-      - name: Smoke test upgrade from the previous release
+      - name: Test upgrade from the previous release keeps the archive
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $old = Join-Path $env:RUNNER_TEMP 'previous-setup.exe'
-          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.5.4/Archival.Calendar.Setup.1.5.4.exe' -OutFile $old
-          $new = Get-ChildItem 'release' -Filter '*Setup*.exe' | Select-Object -First 1
+          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.5.5/Archival.Calendar.Setup.1.5.5.exe' -OutFile $old
+          $new = (Get-ChildItem 'release' -Filter '*Setup*.exe' | Select-Object -First 1).FullName
           $dir = Join-Path $env:RUNNER_TEMP 'ArchivalCalendarUpgrade'
-          foreach ($setup in @($old, $new.FullName)) {
-            $p = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$dir") -Wait -PassThru
-            if ($p.ExitCode -ne 0) { throw "Install of $setup failed with exit code $($p.ExitCode)" }
+          $db = Join-Path $env:RUNNER_TEMP 'upgrade-archive.db'
+          # Point the app at an empty archive, which it fills with the sample events.
+          New-Item -ItemType File -Path $db -Force | Out-Null
+          $logs = foreach ($name in 'archival-calendar', 'Archival Calendar') {
+            $data = Join-Path $env:APPDATA $name
+            New-Item -ItemType Directory -Path $data -Force | Out-Null
+            @{ databasePath = $db } | ConvertTo-Json | Set-Content (Join-Path $data 'archival-calendar-settings.json')
+            Join-Path $data 'startup-error.log'
           }
-          $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
-          $version = (Get-Item $exe.FullName).VersionInfo.ProductVersion
-          $expected = (Get-Content package.json | ConvertFrom-Json).version
-          if (-not $version.StartsWith($expected)) { throw "Upgrade left version $version, expected $expected" }
-          $app = Start-Process -FilePath $exe.FullName -ArgumentList @('--no-sandbox', '--disable-gpu') -PassThru
-          Start-Sleep -Seconds 8
-          $app.Refresh()
-          if ($app.HasExited -and $app.ExitCode -ne 0) { throw "Upgraded app exited with code $($app.ExitCode)" }
-          if (-not $app.HasExited -and $app.MainWindowTitle -notmatch 'Archival Calendar') { throw "Unexpected window: '$($app.MainWindowTitle)'" }
-          if (-not $app.HasExited) { & taskkill.exe /PID $app.Id /T /F | Out-Null; Start-Sleep -Seconds 5 }
-          $u = Get-ChildItem $dir -Filter 'Uninstall*.exe' -File | Select-Object -First 1
-          Start-Process -FilePath $u.FullName -ArgumentList '/S' -Wait
-          Write-Host "PASS: upgraded 1.5.4 to $version and launched"
+          Remove-Item $logs -Force -ErrorAction SilentlyContinue
 
-      # ── 8. Extract version from tag (strips leading 'v') ─────────────────────
+          function Test-Version([string]$setup, [string]$expected) {
+            $p = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$dir") -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Install of $expected failed with exit code $($p.ExitCode)" }
+            $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+            $version = $exe.VersionInfo.ProductVersion
+            if (-not $version.StartsWith($expected)) { throw "Installed version is $version, expected $expected" }
+            $app = Start-Process -FilePath $exe.FullName -ArgumentList @('--no-sandbox', '--disable-gpu') -PassThru
+            Start-Sleep -Seconds 10
+            $app.Refresh()
+            if ($app.HasExited) { throw "$expected exited with code $($app.ExitCode)" }
+            if ($app.MainWindowTitle -notmatch 'upgrade-archive') { throw "$expected did not open the archive: '$($app.MainWindowTitle)'" }
+            foreach ($log in $logs) { if (Test-Path $log) { throw "$expected logged a startup error: $(Get-Content $log -Raw)" } }
+            & taskkill.exe /PID $app.Id /T /F | Out-Null
+            Start-Sleep -Seconds 5
+          }
+          function Get-Events {
+            $rows = node -e "const D=require('better-sqlite3');const d=new D(process.argv[1]);const r=d.prepare('SELECT * FROM events ORDER BY id').all();if(!r.length)throw new Error('no events');console.log(JSON.stringify(r))" $db
+            if ($LASTEXITCODE -ne 0) { throw 'Could not read the archive' }
+            $rows
+          }
+
+          Test-Version $old '1.5.5'
+          node -e "const D=require('better-sqlite3');const d=new D(process.argv[1]);d.prepare('UPDATE events SET subject=? WHERE id=(SELECT MIN(id) FROM events)').run('Upgrade marker')" $db
+          if ($LASTEXITCODE -ne 0) { throw 'Could not mark the archive' }
+          $before = Get-Events
+          if ($before -notmatch 'Upgrade marker') { throw 'Marker was not saved' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Test-Version $new $version
+          if ((Get-Events) -ne $before) { throw 'Archive changed during upgrade' }
+          $u = Get-ChildItem $dir -Filter 'Uninstall*.exe' -File | Select-Object -First 1
+          $p = Start-Process -FilePath $u.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed with exit code $($p.ExitCode)" }
+          if ((Get-Events) -ne $before) { throw 'Archive changed during uninstall' }
+          Write-Host "PASS: upgraded 1.5.5 to $version; archive unchanged after upgrade and uninstall"
+
+      # ── 7. Extract version from tag (strips leading 'v') ─────────────────────
       - name: Extract version
         if: startsWith(github.ref, 'refs/tags/v')
         id: version
         shell: bash
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      # ── 9. Locate build artifacts ─────────────────────────────────────────────
+      # ── 8. Locate build artifacts ─────────────────────────────────────────────
       - name: Locate artifacts
         id: artifacts
         shell: bash
@@ -146,7 +178,7 @@ jobs:
           echo "Found ZIP: $ZIP"
           echo "Found EXE: $EXE"
 
-      # ── 10. Extract release notes for this version from CHANGELOG.md ──────────
+      # ── 9. Extract release notes for this version from CHANGELOG.md ──────────
       - name: Extract release notes
         if: startsWith(github.ref, 'refs/tags/v')
         id: release_notes
@@ -160,7 +192,7 @@ jobs:
           echo "Release notes extracted for v$VERSION"
           cat release_notes.txt
 
-      # ── 11. Create GitHub Release and upload assets ───────────────────────────
+      # ── 10. Create GitHub Release and upload assets ───────────────────────────
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4

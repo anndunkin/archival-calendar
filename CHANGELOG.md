@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.6] - 2026-12-27
+
+### Security
+- Updated Electron from 43.x to 45.8.2. Support for Electron 43 is scheduled to end on January 4, 2027.
+
+### Changed
+- Updated `better-sqlite3` from 12.x to 13.2.0. It ships one Windows binary that works across Node.js and Electron versions, so builds no longer recompile it for each Electron release. Existing archives open unchanged.
+- The Windows upgrade test now checks that a saved archive is unchanged after upgrading from 1.5.5 and after uninstalling.
+
 ## [1.5.5] - 2026-12-26
 
 ### Changed
