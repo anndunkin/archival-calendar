@@ -3,6 +3,7 @@ import * as path from 'path';
 import { PSTFile, PSTFolder } from 'pst-extractor';
 import type { PSTAppointment } from 'pst-extractor/dist/PSTAppointment.class';
 import { PstItem } from '../shared/import/pst-events';
+import { htmlToText, rtfToText } from '../shared/import/body-text';
 import './pst-ansi-fix';
 import './pst-read-cache';
 
@@ -28,6 +29,10 @@ const safe = <T>(read: () => T, fallback: T): T => {
   }
 };
 const text = (read: () => string) => safe(read, '').replace(/\0/g, '').trim();
+
+/** Meeting invitations often keep their notes only as HTML or RTF. */
+const notes = (a: PSTAppointment): string =>
+  text(() => a.body) || safe(() => htmlToText(a.bodyHTML), '') || safe(() => rtfToText(a.bodyRTF), '');
 
 /**
  * Attendee names by type (1 required, 2 optional) from the recipient table, for
@@ -70,7 +75,7 @@ export function toPstItem(a: PSTAppointment, sourceFile: string, calendar = ''):
     end: safe(() => a.endTime, null),
     allDay: safe(() => a.subType, false),
     location: text(() => a.location),
-    description: text(() => a.body),
+    description: notes(a),
     category: safe(() => (a.colorCategories ?? []).join('; '), ''),
     organizer,
     required,
