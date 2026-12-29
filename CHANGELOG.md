@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-12-29
+
+### Fixed
+- PST and OST imports now bring in meeting notes that Outlook stored only as HTML or RTF, which were previously left blank. To fill in notes for files you imported earlier, import them again with **Merge missing details**.
+
+### Changed
+- The import menu and dialog name OST files as well as PST files.
+
 ## [1.5.6] - 2026-12-27
 
 ### Security

@@ -84,7 +84,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
 
   if (error) {
     return (
-      <Modal title="PST Import Failed" onClose={cancel} footer={<button onClick={cancel}>Close</button>}>
+      <Modal title="Outlook Import Failed" onClose={cancel} footer={<button onClick={cancel}>Close</button>}>
         <p>{error}</p>
       </Modal>
     );
@@ -93,7 +93,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
   if (result) {
     return (
       <Modal
-        title="PST Import Complete"
+        title="Outlook Import Complete"
         onClose={onClose}
         footer={<button className="primary" onClick={onClose}>Done</button>}
       >
@@ -109,7 +109,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
 
   if (!summary) {
     return (
-      <Modal title="Reading PST" onClose={cancel} footer={<button onClick={cancel}>Cancel</button>}>
+      <Modal title="Reading Outlook File" onClose={cancel} footer={<button onClick={cancel}>Cancel</button>}>
         {progress ? (
           <>
             <p>
@@ -125,7 +125,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
             )}
           </>
         ) : (
-          <p>Choose one or more PST files.</p>
+          <p>Choose one or more PST or OST files.</p>
         )}
       </Modal>
     );
@@ -169,7 +169,7 @@ export function PstImportDialog({ onClose }: { onClose: () => void }): React.JSX
 
   return (
     <Modal
-      title="Import from Outlook PST"
+      title="Import from Outlook PST or OST"
       onClose={busy ? () => undefined : cancel}
       footer={
         <>

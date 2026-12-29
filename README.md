@@ -24,7 +24,8 @@ Built with Electron, React, TypeScript and SQLite (`better-sqlite3`).
   with the Cancel/Continue buttons always reachable.
 - **ICS import** via a dependency-free iCalendar parser (handles folded lines,
   all-day events, `RRULE`, categories).
-- **Outlook PST/OST import** of calendar entries, including repeating meetings.
+- **Outlook PST/OST import** of calendar entries, including repeating meetings
+  and their notes (plain text, or converted from HTML or RTF).
 - **Deleted Items review** for PST imports: pick which entries that exist only in
   Deleted Items to bring back, before anything is saved.
 - **Ingested-files log** (**File → Ingested Files…**), with a check for files
@@ -100,7 +101,7 @@ first-run users have data to explore; they are never re-seeded after that.
 - **ICS / iCalendar** — standard `.ics` files, including all-day events, folded
   lines, categories, recurrence rules, and `ORGANIZER`/`ATTENDEE` (required vs.
   optional) properties.
-- **Outlook PST / OST** — **File → Import → Outlook PST (calendar)**. Choose one
+- **Outlook PST / OST** — **File → Import → Outlook PST or OST (calendar)**. Choose one
   or more files. Only calendar entries are read; the file is not modified.
   - Tick the calendars to import. Only the file's main **Calendar** is ticked by
     default, so shared calendars are left out unless you choose them.

@@ -31,7 +31,7 @@ export function registerPstHandlers(
     const win = getWindow();
     if (!win) return null;
     const picked = await withLogWindow(win, () => dialog.showOpenDialog(win, {
-      title: 'Import Outlook PST (calendar only)',
+      title: 'Import Outlook PST or OST (calendar only)',
       filters: [{ name: 'Outlook data file', extensions: ['pst', 'ost'] }],
       properties: ['openFile', 'multiSelections']
     }));
