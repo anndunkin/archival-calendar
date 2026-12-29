@@ -36,6 +36,7 @@ export function htmlToText(html: string): string {
   const lower = src.replace(/[A-Z]/g, (c) => c.toLowerCase());
   let out = '';
   let at = 0;
+  const unclosed = new Set<string>(); // search for each missing end tag only once
   while (at < src.length) {
     const open = src.indexOf('<', at);
     const chunk = src.slice(at, open < 0 ? src.length : open);
@@ -52,10 +53,11 @@ export function htmlToText(html: string): string {
     at = close + 1;
     if (!tag) continue;
     const [, slash, name] = tag;
-    if (!slash && HIDDEN.has(name)) {
+    if (!slash && HIDDEN.has(name) && !unclosed.has(name)) {
       const end = lower.indexOf(`</${name}`, at);
       // An unclosed <head> must not swallow the whole message.
       if (end >= 0) at = end;
+      else unclosed.add(name);
     } else if (BLOCKS.has(name)) out += '\n';
     else if (name === 'td' || name === 'th') out += ' ';
   }
