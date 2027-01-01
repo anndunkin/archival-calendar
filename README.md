@@ -148,7 +148,7 @@ npm run dist         # build and package Windows installers
 
 ## Dependency modernization (v1.2.1)
 
-The application now runs on Electron 45.8.2 (since v1.5.6), electron-builder 26.15.3, React
+The application now runs on Electron 45.8.3 (since v1.5.8), electron-builder 26.15.3, React
 19.2.8, Jest 30.4.x, webpack 5.109.2, and current testing, loader, and type
 packages. The React update includes the React 19 type migration described in
 the [official React 19 upgrade guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
