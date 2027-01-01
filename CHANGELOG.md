@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Updated build and test tools: `@types/papaparse` 5.5.3, `@types/react` 19.3.4, `ts-jest` 29.4.16, `webpack` 5.114.5, `webpack-cli` 7.3.4 and `webpack-dev-server` 6.5.0. The newer webpack needed one build setting so the PST import worker still loads at runtime.
+
 ## [1.5.8] - 2027-01-01
 
 ### Security
