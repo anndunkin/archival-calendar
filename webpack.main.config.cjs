@@ -58,7 +58,10 @@ const mainConfig = {
     // the actual running file's real location at runtime.
     parser: {
       javascript: {
-        importMeta: false
+        importMeta: false,
+        // Same reason: `new URL('./pst-worker.mjs', import.meta.url)` names a
+        // file this build creates, so it must be resolved at runtime.
+        url: false
       }
     }
   },
