@@ -24,7 +24,7 @@ jobs:
 
       # ── 2. Set up Node.js ────────────────────────────────────────────────────
       - name: Set up Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -110,7 +110,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $old = Join-Path $env:RUNNER_TEMP 'previous-setup.exe'
-          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.5.6/Archival.Calendar.Setup.1.5.6.exe' -OutFile $old
+          Invoke-WebRequest 'https://github.com/anndunkin/archival-calendar/releases/download/v1.5.7/Archival.Calendar.Setup.1.5.7.exe' -OutFile $old
           $new = (Get-ChildItem 'release' -Filter '*Setup*.exe' | Select-Object -First 1).FullName
           $dir = Join-Path $env:RUNNER_TEMP 'ArchivalCalendarUpgrade'
           $db = Join-Path $env:RUNNER_TEMP 'upgrade-archive.db'
@@ -145,7 +145,7 @@ jobs:
             $rows
           }
 
-          Test-Version $old '1.5.6'
+          Test-Version $old '1.5.7'
           node -e "const D=require('better-sqlite3');const d=new D(process.argv[1]);d.prepare('UPDATE events SET subject=? WHERE id=(SELECT MIN(id) FROM events)').run('Upgrade marker')" $db
           if ($LASTEXITCODE -ne 0) { throw 'Could not mark the archive' }
           $before = Get-Events
@@ -157,7 +157,7 @@ jobs:
           $p = Start-Process -FilePath $u.FullName -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Uninstall failed with exit code $($p.ExitCode)" }
           if ((Get-Events) -ne $before) { throw 'Archive changed during uninstall' }
-          Write-Host "PASS: upgraded 1.5.6 to $version; archive unchanged after upgrade and uninstall"
+          Write-Host "PASS: upgraded 1.5.7 to $version; archive unchanged after upgrade and uninstall"
 
       # ── 7. Extract version from tag (strips leading 'v') ─────────────────────
       - name: Extract version
@@ -195,7 +195,7 @@ jobs:
       # ── 10. Create GitHub Release and upload assets ───────────────────────────
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: "Archival Calendar v${{ steps.version.outputs.VERSION }}"
           tag_name: ${{ github.ref_name }}
