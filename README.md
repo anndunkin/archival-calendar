@@ -160,7 +160,7 @@ matches [Electron's ESM documentation](https://www.electronjs.org/docs/latest/tu
 
 `better-sqlite3` is on 13.x (since v1.5.6), and the Windows release workflow uses
 Node.js 22. TypeScript is on
-the current compatible 6.x line because `ts-jest` 29.4.12 does not yet declare
+the current compatible 6.x line because `ts-jest` 29.4.16 does not yet declare
 support for TypeScript 7. The dependency update was validated with the complete
 Jest suite, typecheck, production webpack builds, the renderer development
 server, and an Electron startup smoke test.

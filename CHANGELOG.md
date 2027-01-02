@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated build and test tools: `@types/papaparse` 5.5.3, `@types/react` 19.3.4, `ts-jest` 29.4.16, `webpack` 5.114.5, `webpack-cli` 7.3.4 and `webpack-dev-server` 6.5.0. The newer webpack needed one build setting so the PST import worker still loads at runtime.
+- Updated build and test tools to new major versions: `@testing-library/jest-dom` 8.0.0, `@types/jest` 30.0.0, `babel-jest` 30.5.2, `jest` 30.5.2, `jest-environment-jsdom` 30.5.2 and `webpack-cli` 8.0.0. No app code changed.
+- Jest is back on version 30. It had been held at 29 because of a vulnerable `glob`; that package is now pinned to the patched 15.0.14.
+- Removed three dependency pins that are no longer needed.
+- TypeScript stays on 6 because `ts-jest` does not accept version 7 yet.
 
 ## [1.5.8] - 2027-01-01
 
